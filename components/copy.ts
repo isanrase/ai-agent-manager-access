@@ -19,9 +19,7 @@ const en = {
   terms:
     "One redemption per person. Subject to availability. Promotion may end at any time.",
   privacy: "We never post or DM on your behalf.",
-  footer:
-    "AI Agent Manager certification by CertiProf · Created by Ismael Ramírez",
-  credit: "by IRS",
+  footer: "AI Agent Manager certification by ",
   creditBefore: "Created by",
   creditAfter: "using an AI agent: Mark, IT Manager (Grok Bot) + Cursor",
   viewCode: "View code",
@@ -81,8 +79,7 @@ export const copy = {
     terms:
       "Un canje por persona. Sujeto a disponibilidad. La promoción puede terminar en cualquier momento.",
     privacy: "Nunca publicamos ni enviamos mensajes en tu nombre.",
-    footer:
-      "Certificación AI Agent Manager de CertiProf · Creada por Ismael Ramírez",
+    footer: "Certificación AI Agent Manager de ",
     creditBefore: "Creado por",
     creditAfter: "con un agente de IA: Mark, IT Manager (Grok Bot) + Cursor",
     viewCode: "Ver código",
@@ -141,8 +138,7 @@ export const copy = {
     terms:
       "Um resgate por pessoa. Sujeito à disponibilidade. A promoção pode terminar a qualquer momento.",
     privacy: "Nunca publicamos nem enviamos mensagens em seu nome.",
-    footer:
-      "Certificação AI Agent Manager da CertiProf · Criada por Ismael Ramírez",
+    footer: "Certificação AI Agent Manager da ",
     creditBefore: "Criado por",
     creditAfter: "com um agente de IA: Mark, IT Manager (Grok Bot) + Cursor",
     viewCode: "Ver código",

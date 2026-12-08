@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-import { FOLLOW_URL, PROFILE_URL, TARGET_USERNAME } from "@/lib/brand";
+import { CERTIPROF_URL, FOLLOW_URL, PROFILE_URL, TARGET_USERNAME } from "@/lib/brand";
 import { safeCheckoutMap } from "@/lib/safe-checkout";
 import { parseUsername } from "@/lib/username";
 import type { ExamLang } from "@/lib/types";
@@ -408,7 +408,9 @@ export function Gate() {
         <p>{text(lang, "privacy")}</p>
         <p>
           {text(lang, "footer")}
-          <span> · {text(lang, "credit")}</span>
+          <a href={CERTIPROF_URL} target="_blank" rel="noopener">
+            CertiProf
+          </a>
         </p>
         <p className="credit-line">
           {text(lang, "creditBefore")}{" "}
