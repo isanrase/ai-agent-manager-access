@@ -115,7 +115,7 @@ No token is required for a mock-mode preview. Do not paste the bearer token or t
 
 ## How this was built
 
-Built by Ismael Ramírez ([@xIsmaelRamirez](https://x.com/xIsmaelRamirez)) using Grok Bot and Cursor cloud agents, from mockups to a deployed Next.js app on Vercel.
+Built by Ismael Ramírez ([@xIsmaelRamirez](https://x.com/xIsmaelRamirez)) using an AI agent, Mark, IT Manager, running on Grok Bot, together with Cursor cloud agents, from mockups to a deployed Next.js app on Vercel.
 
 ## License
 

@@ -22,6 +22,9 @@ const en = {
   footer:
     "AI Agent Manager certification by CertiProf · Created by Ismael Ramírez",
   credit: "by IRS",
+  creditBefore: "Created by",
+  creditAfter: "using an AI agent: Mark, IT Manager (Grok Bot) + Cursor",
+  viewCode: "View code",
   verifying: "Verifying…",
   checking: "Checking that @{user} follows @{handle}…",
   rowExists: "Account exists on X",
@@ -80,6 +83,9 @@ export const copy = {
     privacy: "Nunca publicamos ni enviamos mensajes en tu nombre.",
     footer:
       "Certificación AI Agent Manager de CertiProf · Creada por Ismael Ramírez",
+    creditBefore: "Creado por",
+    creditAfter: "con un agente de IA: Mark, IT Manager (Grok Bot) + Cursor",
+    viewCode: "Ver código",
     verifying: "Verificando…",
     checking: "Comprobando que @{user} sigue a @{handle}…",
     rowExists: "La cuenta existe en X",
@@ -137,6 +143,9 @@ export const copy = {
     privacy: "Nunca publicamos nem enviamos mensagens em seu nome.",
     footer:
       "Certificação AI Agent Manager da CertiProf · Criada por Ismael Ramírez",
+    creditBefore: "Criado por",
+    creditAfter: "com um agente de IA: Mark, IT Manager (Grok Bot) + Cursor",
+    viewCode: "Ver código",
     verifying: "Verificando…",
     checking: "Verificando se @{user} segue @{handle}…",
     rowExists: "A conta existe no X",

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 
-import { FOLLOW_URL, TARGET_USERNAME } from "@/lib/brand";
+import { FOLLOW_URL, PROFILE_URL, TARGET_USERNAME } from "@/lib/brand";
 import { safeCheckoutMap } from "@/lib/safe-checkout";
 import { parseUsername } from "@/lib/username";
 import type { ExamLang } from "@/lib/types";
@@ -409,6 +409,21 @@ export function Gate() {
         <p>
           {text(lang, "footer")}
           <span> · {text(lang, "credit")}</span>
+        </p>
+        <p className="credit-line">
+          {text(lang, "creditBefore")}{" "}
+          <a href={PROFILE_URL} target="_blank" rel="noopener">
+            @{TARGET_USERNAME}
+          </a>{" "}
+          {text(lang, "creditAfter")}
+          <span aria-hidden="true"> · </span>
+          <a
+            href="https://github.com/isanrase/ai-agent-manager-access"
+            target="_blank"
+            rel="noopener"
+          >
+            {text(lang, "viewCode")}
+          </a>
         </p>
       </footer>
     </div>

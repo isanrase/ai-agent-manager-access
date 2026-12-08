@@ -1,5 +1,8 @@
 "use client";
 
+import { PROFILE_URL, TARGET_USERNAME } from "@/lib/brand";
+import { text } from "@/components/copy";
+
 export default function ErrorPage({
   reset,
 }: {
@@ -15,6 +18,23 @@ export default function ErrorPage({
           Try again
         </button>
       </section>
+      <footer className="foot">
+        <p className="credit-line">
+          {text("en", "creditBefore")}{" "}
+          <a href={PROFILE_URL} target="_blank" rel="noopener">
+            @{TARGET_USERNAME}
+          </a>{" "}
+          {text("en", "creditAfter")}
+          <span aria-hidden="true"> · </span>
+          <a
+            href="https://github.com/isanrase/ai-agent-manager-access"
+            target="_blank"
+            rel="noopener"
+          >
+            {text("en", "viewCode")}
+          </a>
+        </p>
+      </footer>
     </main>
   );
 }
