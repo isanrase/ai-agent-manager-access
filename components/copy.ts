@@ -35,6 +35,10 @@ const en = {
   recheck: "I followed, check again",
   followNote:
     "Follows can take a few seconds to show up. We never post or DM on your behalf.",
+  returnHint:
+    "After you follow, come back to this page or reopen agent.ismaelramirez.com. We'll send you to your free access automatically.",
+  checkingFollow: "Checking your follow…",
+  sending: "Sending you to your free access…",
   throttled:
     "The follower list was checked a moment ago. Wait a minute and try again.",
   role: "CEO @CertiProf",
@@ -95,6 +99,10 @@ export const copy = {
     recheck: "Ya seguí, comprobar de nuevo",
     followNote:
       "Los seguimientos pueden tardar unos segundos en aparecer. Nunca publicamos ni enviamos mensajes en tu nombre.",
+    returnHint:
+      "Después de seguir, vuelve a esta página o abre de nuevo agent.ismaelramirez.com. Te llevaremos a tu acceso gratis automáticamente.",
+    checkingFollow: "Comprobando tu seguimiento…",
+    sending: "Te llevamos a tu acceso gratis…",
     throttled:
       "Acabamos de comprobar la lista de seguidores. Espera un minuto e inténtalo de nuevo.",
     role: "CEO @CertiProf",
@@ -154,6 +162,10 @@ export const copy = {
     recheck: "Já segui, verificar de novo",
     followNote:
       "Seguir pode levar alguns segundos para aparecer. Nunca publicamos nem enviamos mensagens em seu nome.",
+    returnHint:
+      "Depois de seguir, volte a esta página ou abra de novo agent.ismaelramirez.com. Vamos te levar ao acesso gratuito automaticamente.",
+    checkingFollow: "Verificando se você seguiu…",
+    sending: "Levando você ao acesso gratuito…",
     throttled:
       "A lista de seguidores foi conferida agora há pouco. Espere um minuto e tente de novo.",
     unlockedTitle: "Acesso desbloqueado",

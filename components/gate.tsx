@@ -3,6 +3,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { CERTIPROF_URL, FOLLOW_URL, PROFILE_URL, TARGET_USERNAME } from "@/lib/brand";
+import {
+  clearGate,
+  readGate,
+  RETURN_RETRY_DELAYS_MS,
+  retryFollowCheck,
+  writeGate,
+  type StoredGate,
+} from "@/lib/gate-session";
 import { safeCheckoutMap } from "@/lib/safe-checkout";
 import { parseUsername } from "@/lib/username";
 import type { ExamLang } from "@/lib/types";
@@ -10,14 +18,20 @@ import { text, type Lang } from "@/components/copy";
 
 type Phase =
   | { name: "form" }
-  | { name: "verifying"; username: string }
+  | { name: "verifying"; username: string; resume?: boolean }
   | { name: "not_following"; username: string; throttled: boolean }
   | {
       name: "unlocked";
       username: string;
       checkout: Record<ExamLang, string>;
+      redirect?: boolean;
     }
   | { name: "error"; code: "invalid" | "not_found" | "unavailable" | "rate_limited" };
+
+type CheckResult =
+  | { status: "following"; username: string; checkout: Record<ExamLang, string> }
+  | { status: "not_following"; username: string; throttled: boolean }
+  | { status: "not_found" | "invalid" | "rate_limited" | "unavailable" };
 
 const EXAMS: { id: ExamLang; flag: string; label: string }[] = [
   { id: "en", flag: "🇺🇸", label: "English" },
@@ -76,11 +90,21 @@ export function Gate() {
   const [examLang, setExamLang] = useState<ExamLang>("en");
   const [previewUser, setPreviewUser] = useState<string | null>(null);
   const requestRef = useRef(0);
+  const loopRef = useRef(0);
 
   useEffect(() => {
     document.documentElement.lang = lang === "pt" ? "pt" : lang;
     document.documentElement.dataset.ready = "true";
   }, [lang]);
+
+  useEffect(() => {
+    if (phase.name !== "unlocked" || !phase.redirect) return;
+    const url = phase.checkout[examLang];
+    const timer = window.setTimeout(() => {
+      window.location.assign(url);
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [phase, examLang]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -99,78 +123,182 @@ export function Gate() {
   const parsed = parseUsername(value);
   const showHint = parsed.ok && value.trim().length > 0;
 
+  function storage(): Storage | null {
+    try {
+      return window.localStorage;
+    } catch {
+      return null;
+    }
+  }
+
+  function remember(username: string, pendingFollow: boolean) {
+    writeGate(storage(), { username, lang, pendingFollow });
+  }
+
+  async function fetchCheck(username: string, force: boolean): Promise<CheckResult> {
+    const response = await fetch("/api/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, force }),
+    });
+    const body: unknown = await response.json();
+    const status =
+      body && typeof body === "object" && "status" in body
+        ? String((body as { status: unknown }).status)
+        : "";
+    const record = (body ?? {}) as {
+      username?: unknown;
+      throttled?: unknown;
+      checkout?: unknown;
+    };
+    const name = typeof record.username === "string" ? record.username : username;
+    if (status === "following") {
+      const checkout = safeCheckoutMap(record.checkout);
+      if (!checkout) return { status: "unavailable" };
+      return { status: "following", username: name, checkout };
+    }
+    if (status === "not_following") {
+      return { status: "not_following", username: name, throttled: record.throttled === true };
+    }
+    if (status === "not_found" || status === "invalid" || status === "rate_limited") {
+      return { status };
+    }
+    return { status: "unavailable" };
+  }
+
+  function applyResult(
+    result: CheckResult,
+    fallbackUser: string,
+    redirect: boolean,
+    exam: Lang = lang,
+  ) {
+    if (result.status === "following") {
+      setExamLang(exam);
+      setPhase({
+        name: "unlocked",
+        username: result.username || fallbackUser,
+        checkout: result.checkout,
+        redirect,
+      });
+      if (redirect) {
+        const current = readGate(storage());
+        if (current) writeGate(storage(), { ...current, pendingFollow: false });
+      }
+      return;
+    }
+    if (result.status === "not_following") {
+      setPhase({
+        name: "not_following",
+        username: result.username || fallbackUser,
+        throttled: result.throttled,
+      });
+      return;
+    }
+    if (result.status === "not_found" || result.status === "invalid" || result.status === "rate_limited") {
+      setPhase({ name: "error", code: result.status });
+      return;
+    }
+    setPhase({ name: "error", code: "unavailable" });
+  }
+
   async function run(raw: string, force: boolean) {
     const nextId = ++requestRef.current;
+    loopRef.current += 1;
     const username = parseUsername(raw);
     if (!username.ok) {
       setPhase({ name: "error", code: "invalid" });
       return;
     }
+    const current = readGate(storage());
+    remember(username.username, force ? current?.pendingFollow === true : false);
     setPhase({ name: "verifying", username: username.username });
     const started = Date.now();
     try {
-      const response = await fetch("/api/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username.username, force }),
-      });
-      const body: unknown = await response.json();
+      const result = await fetchCheck(username.username, force);
       const elapsed = Date.now() - started;
       if (elapsed < 700) {
         await new Promise((resolve) => setTimeout(resolve, 700 - elapsed));
       }
       if (nextId !== requestRef.current) return;
-
-      const status =
-        body && typeof body === "object" && "status" in body
-          ? String((body as { status: unknown }).status)
-          : "";
-      const record = (body ?? {}) as {
-        username?: unknown;
-        throttled?: unknown;
-        checkout?: unknown;
-      };
-
-      if (status === "following") {
-        const checkout = safeCheckoutMap(record.checkout);
-        if (!checkout) {
-          setPhase({ name: "error", code: "unavailable" });
-          return;
-        }
-        setExamLang(lang);
-        setPhase({
-          name: "unlocked",
-          username: typeof record.username === "string" ? record.username : username.username,
-          checkout,
-        });
-        return;
-      }
-      if (status === "not_following") {
-        setPhase({
-          name: "not_following",
-          username: typeof record.username === "string" ? record.username : username.username,
-          throttled: record.throttled === true,
-        });
-        return;
-      }
-      if (status === "not_found") {
-        setPhase({ name: "error", code: "not_found" });
-        return;
-      }
-      if (status === "invalid") {
-        setPhase({ name: "error", code: "invalid" });
-        return;
-      }
-      if (status === "rate_limited") {
-        setPhase({ name: "error", code: "rate_limited" });
-        return;
-      }
-      setPhase({ name: "error", code: "unavailable" });
+      applyResult(result, username.username, false);
     } catch {
       if (nextId !== requestRef.current) return;
       setPhase({ name: "error", code: "unavailable" });
     }
   }
+
+  async function resume(session: StoredGate, id: number) {
+    setLang(session.lang);
+    setValue(session.username);
+    setPhase({
+      name: "verifying",
+      username: session.username,
+      resume: session.pendingFollow,
+    });
+    const outcome = await retryFollowCheck({
+      delays: session.pendingFollow ? RETURN_RETRY_DELAYS_MS : [0],
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      cancelled: () => id !== loopRef.current,
+      check: async () => {
+        try {
+          const result = await fetchCheck(session.username, true);
+          if (result.status === "following") return { kind: "following" as const, result };
+          if (result.status === "not_following" || result.status === "unavailable") {
+            return { kind: "not_following" as const, result };
+          }
+          return { kind: "stop" as const, result };
+        } catch {
+          return { kind: "not_following" as const, result: { status: "unavailable" as const } };
+        }
+      },
+    });
+    if (id !== loopRef.current || outcome.kind === "cancelled") return;
+    if (outcome.kind === "following") {
+      applyResult(outcome.result, session.username, true, session.lang);
+      return;
+    }
+    if (outcome.kind === "stop") {
+      applyResult(outcome.result, session.username, false);
+      return;
+    }
+    if (outcome.result.status === "not_following") {
+      applyResult(outcome.result, session.username, false);
+      return;
+    }
+    setPhase({ name: "error", code: "unavailable" });
+  }
+
+  useEffect(() => {
+    const saved = readGate(storage());
+    if (saved) {
+      const id = ++loopRef.current;
+      void resume(saved, id);
+    }
+
+    let returnTimer = 0;
+    const onReturn = () => {
+      if (document.visibilityState === "hidden") return;
+      const session = readGate(storage());
+      if (!session?.pendingFollow) return;
+      window.clearTimeout(returnTimer);
+      returnTimer = window.setTimeout(() => {
+        const id = ++loopRef.current;
+        void resume(session, id);
+      }, 200);
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("pageshow", onReturn);
+    window.addEventListener("focus", onReturn);
+    return () => {
+      loopRef.current += 1;
+      window.clearTimeout(returnTimer);
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("pageshow", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+    // Resume once on load, then whenever the page is shown again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const activeUsername =
     phase.name === "verifying" ||
@@ -201,7 +329,11 @@ export function Gate() {
               key={code}
               type="button"
               aria-pressed={lang === code}
-              onClick={() => setLang(code)}
+              onClick={() => {
+              setLang(code);
+              const current = readGate(storage());
+              if (current) writeGate(storage(), { ...current, lang: code });
+            }}
             >
               {code.toUpperCase()}
             </button>
@@ -290,7 +422,9 @@ export function Gate() {
                   </span>
                 </div>
                 <p className="checking">
-                  {text(lang, "checking", { user: phase.username, ...vars })}
+                  {phase.resume
+                    ? text(lang, "checkingFollow")
+                    : text(lang, "checking", { user: phase.username, ...vars })}
                 </p>
                 <ul className="rows">
                   <li data-state="busy">{text(lang, "rowExists")}</li>
@@ -326,10 +460,12 @@ export function Gate() {
                   className="button"
                   href={FOLLOW_URL}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="noopener"
+                  onClick={() => remember(phase.username, true)}
                 >
                   {text(lang, "followCta", vars)}
                 </a>
+                <p className="note">{text(lang, "returnHint")}</p>
                 <button
                   className="button button-ghost"
                   type="button"
@@ -345,7 +481,10 @@ export function Gate() {
                 <button
                   className="text-button"
                   type="button"
-                  onClick={() => setPhase({ name: "form" })}
+                  onClick={() => {
+                    clearGate(storage());
+                    setPhase({ name: "form" });
+                  }}
                 >
                   {text(lang, "edit")}
                 </button>
@@ -393,6 +532,7 @@ export function Gate() {
                   {text(lang, "claim")}
                   <span aria-hidden="true">→</span>
                 </a>
+                {phase.redirect ? <p className="note">{text(lang, "sending")}</p> : null}
                 <p className="applied">{text(lang, "applied")}</p>
                 <p className="note">{text(lang, "continueNote")}</p>
               </div>
