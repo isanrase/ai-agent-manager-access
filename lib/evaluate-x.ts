@@ -23,7 +23,24 @@ export async function evaluateXFollow(options: {
     return { status: "unavailable" };
   }
 
-  const follows = snapshotHasUser(loaded.snapshot, user);
+  let follows = snapshotHasUser(loaded.snapshot, user);
+
+  // A normal check reads the cached follower list (up to the TTL old). Someone
+  // who followed in the last few minutes is missing from it, so before telling
+  // them "not following" re-check once with a forced refresh. The loader still
+  // bills at most one refresh per force window, so this adds no new cost cap.
+  if (!follows && !options.force) {
+    try {
+      const refreshed = await options.loadFollowers(true);
+      if (!refreshed.refreshFailed) {
+        loaded = { ...refreshed, throttled: false };
+        follows = snapshotHasUser(loaded.snapshot, user);
+      }
+    } catch {
+      // keep the cached answer
+    }
+  }
+
   if (follows) {
     const checkout = options.checkout();
     if (!checkout) return { status: "unavailable" };

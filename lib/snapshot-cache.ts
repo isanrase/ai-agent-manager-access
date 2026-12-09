@@ -117,7 +117,10 @@ export async function loadSnapshotFromLoader(options: {
   const slot = `f${Math.floor(options.now / options.forceMs)}`;
   try {
     const fresh = await options.load(slot);
-    return { snapshot: fresh, throttled: false, refreshFailed: false, hot: fresh };
+    // The slot is shared for the whole force window. If it was filled before
+    // this request started, it may predate the user's follow, so say so.
+    const reused = fresh.fetchedAt < options.now;
+    return { snapshot: fresh, throttled: reused, refreshFailed: false, hot: fresh };
   } catch {
     return { snapshot: base, throttled: false, refreshFailed: true, hot: base };
   }

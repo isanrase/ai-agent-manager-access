@@ -87,4 +87,38 @@ describe("evaluateXFollow", () => {
     });
     expect(refreshFailed.status).toBe("unavailable");
   });
+
+  it("re-checks with a forced refresh before telling a new follower they are not following", async () => {
+    const calls: boolean[] = [];
+    const result = await evaluateXFollow({
+      username: "newbie",
+      force: false,
+      resolveUser: async () => ({ found: true, id: "42", username: "newbie", name: null }),
+      loadFollowers: async (force) => {
+        calls.push(force);
+        return force
+          ? loaded({
+              snapshot: { ids: ["7", "42"], usernames: ["maria_ai", "newbie"], fetchedAt: 2, complete: true, pages: 1 },
+            })
+          : loaded();
+      },
+      checkout: () => checkout,
+    });
+    expect(calls).toEqual([false, true]);
+    expect(result.status).toBe("following");
+  });
+
+  it("still says not following (not unavailable) when the auto re-check fails", async () => {
+    const result = await evaluateXFollow({
+      username: "ada",
+      force: false,
+      resolveUser: async () => ({ found: true, id: "9", username: "ada", name: null }),
+      loadFollowers: async (force) => {
+        if (force) throw new Error("x down");
+        return loaded();
+      },
+      checkout: () => checkout,
+    });
+    expect(result.status).toBe("not_following");
+  });
 });

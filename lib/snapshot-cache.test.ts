@@ -148,4 +148,17 @@ describe("follower snapshot cache", () => {
     expect(second.throttled).toBe(true);
     expect(calls).toEqual(["base", "f1"]);
   });
+
+  it("marks a forced refresh as throttled when the shared slot was filled before this request", async () => {
+    const load = async (slot: string) => snapshot(slot === "base" ? 0 : 90_000);
+    const reused = await loadSnapshotFromLoader({
+      force: true,
+      now: 100_000,
+      ttlMs: TTL,
+      forceMs: FORCE,
+      hot: null,
+      load,
+    });
+    expect(reused.throttled).toBe(true);
+  });
 });
