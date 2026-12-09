@@ -44,3 +44,16 @@ export function parseUsername(input: string): ParsedUsername {
   if (!USERNAME.test(value)) return { ok: false };
   return { ok: true, username: value };
 }
+
+/** Strip a typed leading @, and replace a pasted profile URL with the handle. */
+export function cleanTypedUsername(input: string): string {
+  const trimmed = input.trim();
+  const looksLikeUrl =
+    /^https?:\/\//i.test(trimmed) ||
+    /^(?:www\.|mobile\.)?(?:x|twitter)\.com\//i.test(trimmed);
+  if (looksLikeUrl) {
+    const parsed = parseUsername(trimmed);
+    if (parsed.ok) return parsed.username;
+  }
+  return input.replace(/^@+/, "");
+}

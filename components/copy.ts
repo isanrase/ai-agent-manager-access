@@ -9,6 +9,7 @@ const en = {
   titleAfter: "certification —",
   titleEm: "free",
   lead: "Follow @{handle} on X and unlock free access to the CertiProf certification created by Ismael Ramírez.",
+  leadShort: "Follow @{handle} on X to unlock free access.",
   usernameLabel: "Your X username",
   placeholder: "@ username",
   submit: "Verify & unlock",
@@ -38,7 +39,7 @@ const en = {
   returnHint:
     "After you follow, come back to this page or reopen agent.ismaelramirez.com. We'll send you to your free access automatically.",
   checkingFollow: "Checking your follow…",
-  sending: "Sending you to your free access…",
+  sending: "Sending you to your free access in {seconds}s",
   throttled:
     "The follower list was checked a moment ago. Wait a minute and try again.",
   role: "CEO @CertiProf",
@@ -46,6 +47,7 @@ const en = {
   follows: "@{user} follows @{handle}",
   choose: "Choose your exam language",
   claim: "Claim my free certification",
+  goNow: "Go now",
   applied: "Free access applied automatically",
   continueNote: "You'll continue on CertiProf to finish claiming access.",
   edit: "Edit username",
@@ -73,6 +75,7 @@ export const copy = {
     titleAfter: "certificación —",
     titleEm: "gratis",
     lead: "Sigue a @{handle} en X y desbloquea el acceso gratis a la certificación de CertiProf creada por Ismael Ramírez.",
+    leadShort: "Sigue a @{handle} en X y desbloquea el acceso gratis.",
     usernameLabel: "Tu usuario de X",
     placeholder: "@ usuario",
     submit: "Verificar y desbloquear",
@@ -102,7 +105,7 @@ export const copy = {
     returnHint:
       "Después de seguir, vuelve a esta página o abre de nuevo agent.ismaelramirez.com. Te llevaremos a tu acceso gratis automáticamente.",
     checkingFollow: "Comprobando tu seguimiento…",
-    sending: "Te llevamos a tu acceso gratis…",
+    sending: "Te llevamos a tu acceso gratis en {seconds} s",
     throttled:
       "Acabamos de comprobar la lista de seguidores. Espera un minuto e inténtalo de nuevo.",
     role: "CEO @CertiProf",
@@ -110,6 +113,7 @@ export const copy = {
     follows: "@{user} sigue a @{handle}",
     choose: "Elige el idioma del examen",
     claim: "Reclamar mi certificación gratis",
+    goNow: "Ir ahora",
     applied: "El acceso gratis se aplica automáticamente",
     continueNote: "Continuarás en CertiProf para terminar de reclamar el acceso.",
     edit: "Cambiar usuario",
@@ -136,6 +140,7 @@ export const copy = {
     titleAfter: "certificação —",
     titleEm: "grátis",
     lead: "Siga @{handle} no X e desbloqueie o acesso gratuito à certificação CertiProf criada por Ismael Ramírez.",
+    leadShort: "Siga @{handle} no X e desbloqueie o acesso gratuito.",
     usernameLabel: "Seu usuário no X",
     placeholder: "@ usuário",
     submit: "Verificar e desbloquear",
@@ -165,13 +170,14 @@ export const copy = {
     returnHint:
       "Depois de seguir, volte a esta página ou abra de novo agent.ismaelramirez.com. Vamos te levar ao acesso gratuito automaticamente.",
     checkingFollow: "Verificando se você seguiu…",
-    sending: "Levando você ao acesso gratuito…",
+    sending: "Levando você ao acesso gratuito em {seconds} s",
     throttled:
       "A lista de seguidores foi conferida agora há pouco. Espere um minuto e tente de novo.",
     unlockedTitle: "Acesso desbloqueado",
     follows: "@{user} segue @{handle}",
     choose: "Escolha o idioma do exame",
     claim: "Resgatar minha certificação gratuita",
+    goNow: "Ir agora",
     applied: "O acesso gratuito é aplicado automaticamente",
     continueNote: "Você continua na CertiProf para concluir o resgate do acesso.",
     edit: "Alterar usuário",

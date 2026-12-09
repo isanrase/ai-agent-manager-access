@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseUsername } from "@/lib/username";
+import { cleanTypedUsername, parseUsername } from "@/lib/username";
 
 describe("parseUsername", () => {
   it("accepts a handle with or without @", () => {
@@ -29,6 +29,14 @@ describe("parseUsername", () => {
       ok: true,
       username: "Ada_Lovelace",
     });
+  });
+
+  it("strips a leading @ and pasted profile URLs in the field", () => {
+    expect(cleanTypedUsername("@maria_ai")).toBe("maria_ai");
+    expect(cleanTypedUsername("@@ada")).toBe("ada");
+    expect(cleanTypedUsername("https://x.com/maria_ai")).toBe("maria_ai");
+    expect(cleanTypedUsername("https://twitter.com/maria_ai/")).toBe("maria_ai");
+    expect(cleanTypedUsername("maria")).toBe("maria");
   });
 
   it("rejects anything that is not a single profile", () => {

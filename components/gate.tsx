@@ -12,7 +12,7 @@ import {
   type StoredGate,
 } from "@/lib/gate-session";
 import { safeCheckoutMap } from "@/lib/safe-checkout";
-import { parseUsername } from "@/lib/username";
+import { cleanTypedUsername, parseUsername } from "@/lib/username";
 import type { ExamLang } from "@/lib/types";
 import { text, type Lang } from "@/components/copy";
 
@@ -40,6 +40,7 @@ const EXAMS: { id: ExamLang; flag: string; label: string }[] = [
 ];
 
 const LANGS: Lang[] = ["en", "es", "pt"];
+const REDIRECT_MS = 5_000;
 
 function Mark() {
   return (
@@ -91,6 +92,8 @@ export function Gate() {
   const [previewUser, setPreviewUser] = useState<string | null>(null);
   const requestRef = useRef(0);
   const loopRef = useRef(0);
+  const panelRef = useRef<HTMLElement>(null);
+  const [redirectLeft, setRedirectLeft] = useState(REDIRECT_MS);
 
   useEffect(() => {
     document.documentElement.lang = lang === "pt" ? "pt" : lang;
@@ -99,12 +102,25 @@ export function Gate() {
 
   useEffect(() => {
     if (phase.name !== "unlocked" || !phase.redirect) return;
-    const url = phase.checkout[examLang];
+    const started = Date.now();
+    const tick = window.setInterval(() => {
+      setRedirectLeft(Math.max(0, REDIRECT_MS - (Date.now() - started)));
+    }, 200);
     const timer = window.setTimeout(() => {
-      window.location.assign(url);
-    }, 1200);
-    return () => window.clearTimeout(timer);
+      window.location.assign(phase.checkout[examLang]);
+    }, REDIRECT_MS);
+    return () => {
+      window.clearInterval(tick);
+      window.clearTimeout(timer);
+    };
   }, [phase, examLang]);
+
+  useEffect(() => {
+    if (phase.name === "form" || phase.name === "error") return;
+    if (!window.matchMedia("(max-width: 640px)").matches) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  }, [phase.name]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -181,6 +197,7 @@ export function Gate() {
         redirect,
       });
       if (redirect) {
+        setRedirectLeft(REDIRECT_MS);
         const current = readGate(storage());
         if (current) writeGate(storage(), { ...current, pendingFollow: false });
       }
@@ -310,7 +327,7 @@ export function Gate() {
         : "";
 
   return (
-    <div className="page">
+    <div className="page" data-result={phase.name === "form" || phase.name === "error" ? "false" : "true"}>
       <header className="top">
         <div className="brand">
           <Mark />
@@ -331,6 +348,7 @@ export function Gate() {
               aria-pressed={lang === code}
               onClick={() => {
               setLang(code);
+              setExamLang(code);
               const current = readGate(storage());
               if (current) writeGate(storage(), { ...current, lang: code });
             }}
@@ -354,16 +372,18 @@ export function Gate() {
               {text(lang, "titleAfter")} <em>{text(lang, "titleEm")}</em>
             </span>
           </h1>
-          <p className="lead">{text(lang, "lead", vars)}</p>
+          <p className="lead lead-full">{text(lang, "lead", vars)}</p>
+          <p className="lead lead-short">{text(lang, "leadShort", vars)}</p>
           {previewUser ? (
             <p className="preview">{text(lang, "preview", { user: previewUser })}</p>
           ) : null}
         </section>
 
-        <section className="panel" data-phase={phase.name} aria-live="polite">
+        <section className="panel" data-phase={phase.name} aria-live="polite" ref={panelRef}>
           <div className="card">
             {phase.name === "form" || phase.name === "error" ? (
               <form
+                id="gate-form"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void run(value, false);
@@ -377,13 +397,23 @@ export function Gate() {
                   name="username"
                   value={value}
                   placeholder={text(lang, "placeholder")}
-                  autoCapitalize="none"
+                  inputMode="text"
+                  autoCapitalize="off"
                   autoCorrect="off"
                   spellCheck={false}
                   autoComplete="username"
+                  enterKeyHint="go"
                   maxLength={300}
+                  onPaste={(event) => {
+                    const pasted = event.clipboardData.getData("text");
+                    const cleaned = cleanTypedUsername(pasted);
+                    if (cleaned === pasted) return;
+                    event.preventDefault();
+                    setValue(cleaned);
+                    if (phase.name === "error") setPhase({ name: "form" });
+                  }}
                   onChange={(event) => {
-                    setValue(event.target.value);
+                    setValue(event.target.value.replace(/^@+/, ""));
                     if (phase.name === "error") setPhase({ name: "form" });
                   }}
                 />
@@ -402,16 +432,21 @@ export function Gate() {
                   )}
                   </p>
                 ) : null}
-                <button className="button" type="submit">
-                  {text(lang, "submit")}
-                  <span aria-hidden="true">→</span>
-                </button>
+                <div className="dock">
+                  <button className="button" type="submit">
+                    {text(lang, "submit")}
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
               </form>
             ) : null}
 
             {phase.name === "verifying" ? (
-              <div className="stack">
-                <p className="eyebrow">{text(lang, "verifying")}</p>
+              <div className="stack" aria-busy="true">
+                <p className="eyebrow">
+                  <span className="spinner" aria-hidden="true" />
+                  {text(lang, "verifying")}
+                </p>
                 <div className="relate" aria-hidden="true">
                   <span>
                     <b>{activeUsername.slice(0, 1).toUpperCase()}</b>@{activeUsername}
@@ -426,6 +461,8 @@ export function Gate() {
                     ? text(lang, "checkingFollow")
                     : text(lang, "checking", { user: phase.username, ...vars })}
                 </p>
+                <div className="skeleton" />
+                <div className="skeleton short" />
                 <ul className="rows">
                   <li data-state="busy">{text(lang, "rowExists")}</li>
                   <li>{text(lang, "rowFollow")}</li>
@@ -456,15 +493,6 @@ export function Gate() {
                     </small>
                   </span>
                 </div>
-                <a
-                  className="button"
-                  href={FOLLOW_URL}
-                  target="_blank"
-                  rel="noopener"
-                  onClick={() => remember(phase.username, true)}
-                >
-                  {text(lang, "followCta", vars)}
-                </a>
                 <p className="note">{text(lang, "returnHint")}</p>
                 <button
                   className="button button-ghost"
@@ -528,17 +556,60 @@ export function Gate() {
                     </button>
                   ))}
                 </div>
-                <a className="button button-mint" href={phase.checkout[examLang]}>
-                  {text(lang, "claim")}
-                  <span aria-hidden="true">→</span>
-                </a>
-                {phase.redirect ? <p className="note">{text(lang, "sending")}</p> : null}
                 <p className="applied">{text(lang, "applied")}</p>
                 <p className="note">{text(lang, "continueNote")}</p>
               </div>
             ) : null}
 
             <Steps lang={lang} phase={phase.name} />
+            {phase.name === "form" || phase.name === "error" ? null : (
+            <div className="dock">
+              {phase.name === "verifying" ? (
+                <button className="button" type="button" disabled aria-busy="true">
+                  <span className="spinner light" aria-hidden="true" />
+                  {phase.resume ? text(lang, "checkingFollow") : text(lang, "verifying")}
+                </button>
+              ) : null}
+              {phase.name === "not_following" ? (
+                <a
+                  className="button"
+                  href={FOLLOW_URL}
+                  target="_blank"
+                  rel="noopener"
+                  onClick={() => remember(phase.username, true)}
+                >
+                  {text(lang, "followCta", vars)}
+                </a>
+              ) : null}
+              {phase.name === "unlocked" ? (
+                <>
+                  {phase.redirect ? (
+                    <div className="redirect" role="status">
+                      <p>
+                        {text(lang, "sending", {
+                          seconds: String(Math.max(1, Math.ceil(redirectLeft / 1000))),
+                        })}
+                      </p>
+                      <div
+                        className="redirect-track"
+                        aria-hidden="true"
+                      >
+                        <span
+                          style={{
+                            width: `${Math.min(100, ((REDIRECT_MS - redirectLeft) / REDIRECT_MS) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ) : null}
+                  <a className="button button-mint" href={phase.checkout[examLang]}>
+                    {phase.redirect ? text(lang, "goNow") : text(lang, "claim")}
+                    <span aria-hidden="true">→</span>
+                  </a>
+                </>
+              ) : null}
+            </div>
+            )}
           </div>
         </section>
       </div>

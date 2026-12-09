@@ -14,9 +14,9 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-html { min-height: 100%; }
+html { min-height: 100dvh; }
 body {
-  min-height: 100%;
+  min-height: 100dvh;
   color: var(--ink);
   background:
     radial-gradient(900px 420px at 50% -12%, rgba(0, 201, 167, 0.18), transparent 55%),
@@ -44,6 +44,7 @@ a { color: inherit; }
   position: relative;
   width: min(1120px, calc(100% - 32px));
   margin: 0 auto;
+  min-height: 100dvh;
   padding: 22px 0 40px;
 }
 
@@ -73,8 +74,8 @@ a { color: inherit; }
   background: transparent;
   color: var(--muted);
   border-radius: 999px;
-  min-width: 42px;
-  min-height: 32px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 0 10px;
   cursor: pointer;
   font-size: 12px;
@@ -200,7 +201,11 @@ input:focus {
 }
 .button-ghost:hover { background: #f5f8fc; }
 .text-button {
-  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 4px;
   border: 0;
   background: transparent;
   color: var(--blue);
@@ -236,7 +241,30 @@ input:focus {
 .steps i { color: #b7c3d2; font-style: normal; margin-left: 4px; }
 
 .stack { display: flex; flex-direction: column; }
-.eyebrow { margin: 0 0 12px; font-weight: 750; }
+.eyebrow { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-weight: 750; }
+.spinner {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 2px solid #d5dfec;
+  border-right-color: var(--blue);
+  border-radius: 99px;
+  animation: spin 0.8s linear infinite;
+}
+.spinner.light {
+  border-color: rgba(255, 255, 255, 0.45);
+  border-right-color: white;
+}
+.skeleton {
+  height: 12px;
+  margin: 0 0 8px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e7eef6 25%, #f8fbfe 50%, #e7eef6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.1s linear infinite;
+}
+.skeleton.short { width: 62%; }
+@keyframes shimmer { to { background-position: -200% 0; } }
 .relate {
   display: flex;
   align-items: center;
@@ -352,6 +380,20 @@ h2 { margin: 0 0 8px; font-family: var(--font-display), Georgia, serif; font-siz
 }
 .applied { margin: 10px 0 0; color: #046b58; font-size: 14px; font-weight: 750; }
 .applied::before { content: "✓ "; }
+.dock { margin-top: 14px; }
+.redirect { margin: 0 0 8px; }
+.redirect p { margin: 0 0 6px; color: var(--ink); font-size: 14px; font-weight: 750; }
+.redirect-track {
+  height: 8px;
+  border-radius: 99px;
+  background: #e3ebf5;
+  overflow: hidden;
+}
+.redirect-track span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
 
 .foot {
   margin-top: 28px;
@@ -386,6 +428,42 @@ h2 { margin: 0 0 8px; font-family: var(--font-display), Georgia, serif; font-siz
   outline-offset: 2px;
 }
 
+@media (max-width: 640px) {
+  .page {
+    width: min(1120px, calc(100% - 24px));
+    padding: 12px 0 calc(128px + env(safe-area-inset-bottom, 0px));
+  }
+  .page[data-result="true"] .intro { display: none; }
+  .page[data-result="true"] .brand span { display: none; }
+  .page[data-result="true"] .top { margin-bottom: 10px; }
+  .top { margin-bottom: 14px; }
+  .mark { width: 36px; height: 36px; }
+  h1 { font-size: 1.85rem; line-height: 1.05; }
+  .lead-full { display: none; }
+  .lead-short { display: block; margin-top: 10px; font-size: 0.95rem; }
+  .card { padding: 16px; border-radius: 22px; }
+  h2 { font-size: 1.5rem; }
+  .copy { font-size: 0.95rem; }
+  input { height: 48px; font-size: 16px; }
+  .exams { gap: 6px; }
+  .exams button { min-height: 48px; padding: 6px 4px; }
+  .dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    margin: 0;
+    padding: 10px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(180deg, rgba(244, 247, 251, 0), #f4f7fb 32%);
+  }
+  .panel { scroll-margin-top: 8px; }
+}
+
+@media (min-width: 641px) {
+  .lead-short { display: none; }
+}
+
 @media (min-width: 960px) {
   .page { padding-top: 36px; }
   .shell {
@@ -397,5 +475,7 @@ h2 { margin: 0 0 8px; font-family: var(--font-display), Georgia, serif; font-siz
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rows li[data-state="busy"]::before { animation: none; }
+  .rows li[data-state="busy"]::before,
+  .spinner,
+  .skeleton { animation: none; }
 }
