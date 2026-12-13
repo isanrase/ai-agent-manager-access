@@ -17,7 +17,8 @@ const en = {
   chipImpact: "Impact now",
   storyInviteKicker: "A free invitation",
   storyInviteTitle: "Study. Then take the exam free.",
-  storyInviteBody: "Self-study, then sit the AI Agent Manager exam.",
+  storyLangTitle: "Choose your language",
+  storyInviteBody: "Self-study, then take the AI Agent Manager exam.",
   storyExamKicker: "Your exam",
   storyExamTitle: "Your exam is open",
   storyExamBody: "Continue on CertiProf and begin.",
@@ -43,7 +44,8 @@ export const copy = {
     chipImpact: "Impacto ahora",
     storyInviteKicker: "Una invitación gratis",
     storyInviteTitle: "Estudia. Luego el examen, gratis.",
-    storyInviteBody: "Estudia por tu cuenta y presenta AI Agent Manager.",
+    storyLangTitle: "Elige tu idioma",
+    storyInviteBody: "Estudia por tu cuenta y haz el examen AI Agent Manager.",
     storyExamKicker: "Tu examen",
     storyExamTitle: "Tu examen está abierto",
     storyExamBody: "Continúa en CertiProf y empieza.",
@@ -59,14 +61,15 @@ export const copy = {
     viewCode: "Ver código",
     storyAboutKicker: "A certificação",
     storyAbout1: "Para profissionais que gerenciam agentes de IA no trabalho.",
-    storyAbout2: "Os agentes estão mudando como o trabalho acontece.",
+    storyAbout2: "Os agentes estão mudando a forma como o trabalho é feito.",
     storyAbout4: "É a habilidade que importa agora.",
     chipWhat: "O que é",
     chipWhy: "Por que importa",
     chipImpact: "Impacto agora",
     storyInviteKicker: "Um convite grátis",
     storyInviteTitle: "Estude. Depois, o exame grátis.",
-    storyInviteBody: "Estude por conta própria e faça o AI Agent Manager.",
+    storyLangTitle: "Escolha seu idioma",
+    storyInviteBody: "Estude por conta própria e faça o exame AI Agent Manager.",
     storyExamKicker: "Seu exame",
     storyExamTitle: "Seu exame está aberto",
     storyExamBody: "Continue na CertiProf e comece.",
@@ -78,6 +81,13 @@ export const copy = {
 } as const;
 
 export type CopyKey = keyof typeof en;
+
+/** BCP 47 tag for the story. Before a choice, the picker is in Spanish. */
+export function documentLang(lang: Lang | null): "en-US" | "es" | "pt-BR" {
+  if (lang === "en") return "en-US";
+  if (lang === "pt") return "pt-BR";
+  return "es";
+}
 
 export function text(lang: Lang, key: CopyKey, vars?: Record<string, string>): string {
   let value: string = copy[lang][key];

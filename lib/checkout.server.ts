@@ -16,7 +16,7 @@ function readUrl(name: string): string | null {
 
 /**
  * Checkout links are server-only and come from the environment.
- * They are returned to the browser only after a successful follow check.
+ * The exam step redirects through /api/go, which reads the URL for the chosen language.
  */
 export function checkoutUrls(): Record<ExamLang, string> | null {
   const en = readUrl("CHECKOUT_URL_EN");

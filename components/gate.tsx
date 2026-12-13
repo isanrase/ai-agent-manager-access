@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { text, type Lang } from "@/components/copy";
+import { documentLang, text, type Lang } from "@/components/copy";
 import { moveStory, STORY_STEPS, storyStepName } from "@/lib/story-flow";
 
 const LANGS: { id: Lang; key: "langEnglish" | "langSpanish" | "langPortuguese" }[] = [
@@ -27,9 +27,9 @@ export function Gate() {
   const copyLang: Lang = lang ?? "en";
 
   useEffect(() => {
-    document.documentElement.lang = copyLang === "pt" ? "pt" : copyLang;
+    document.documentElement.lang = documentLang(lang);
     document.documentElement.dataset.ready = "true";
-  }, [copyLang]);
+  }, [lang]);
 
   useEffect(() => {
     postView(lang, storyStepName(step));
@@ -75,7 +75,7 @@ export function Gate() {
         <div className="track" key={step}>
           {step === 0 ? (
             <section className="slide slide-lang">
-              <h1>Elige tu idioma</h1>
+              <h1>{lang ? text(lang, "storyLangTitle") : "Elige tu idioma"}</h1>
               <div className="choices">
                 {LANGS.map((item) => (
                   <button key={item.id} type="button" onClick={() => choose(item.id)}>
