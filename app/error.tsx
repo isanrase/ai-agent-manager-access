@@ -10,16 +10,14 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <main className="page">
-      <section className="card">
+    <main className="stage">
+      <section className="phone" style={{ padding: 24, justifyContent: "center", display: "flex", flexDirection: "column", gap: 12 }}>
         <h1>Something went wrong</h1>
-        <p className="lead">Please try again in a moment.</p>
+        <p>Please try again in a moment.</p>
         <button className="button" type="button" onClick={() => reset()}>
           Try again
         </button>
-      </section>
-      <footer className="foot">
-        <p className="credit-line">
+        <p className="credit">
           {text("en", "creditBefore")}{" "}
           <a href={PROFILE_URL} target="_blank" rel="noopener">
             @{TARGET_USERNAME}
@@ -34,7 +32,7 @@ export default function ErrorPage({
             {text("en", "viewCode")}
           </a>
         </p>
-      </footer>
+      </section>
     </main>
   );
 }

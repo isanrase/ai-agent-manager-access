@@ -7,6 +7,7 @@ import { checkMock } from "@/lib/mock-check";
 import { resolveMode } from "@/lib/mode";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import type { PublicCheck } from "@/lib/types";
+import { storyLogLine } from "@/lib/story-log";
 import { parseUsername } from "@/lib/username";
 
 function respond(result: PublicCheck): Response {
@@ -66,7 +67,7 @@ export async function handleCheck(request: Request): Promise<Response> {
   }
 
   if (!payload || typeof payload !== "object") return respond({ status: "invalid" });
-  const body = payload as { username?: unknown; force?: unknown };
+  const body = payload as { username?: unknown; force?: unknown; language?: unknown };
   if (typeof body.username !== "string") return respond({ status: "invalid" });
   const parsed = parseUsername(body.username);
   if (!parsed.ok) return respond({ status: "invalid" });
@@ -76,11 +77,23 @@ export async function handleCheck(request: Request): Promise<Response> {
     const { mode, fallback } = resolveMode();
     if (fallback) console.warn(`follow check fallback: ${fallback}`);
 
-    if (mode === "mock") return respond(checkMock(parsed.username));
-    if (mode === "allowlist") return respond(await checkAllowlist(parsed.username));
-
-    const { checkWithXApi } = await import("@/lib/x-api-check");
-    return respond(await checkWithXApi(parsed.username, force));
+    let result: PublicCheck;
+    if (mode === "mock") result = checkMock(parsed.username);
+    else if (mode === "allowlist") result = await checkAllowlist(parsed.username);
+    else {
+      const { checkWithXApi } = await import("@/lib/x-api-check");
+      result = await checkWithXApi(parsed.username, force);
+    }
+    if (result.status === "following" || result.status === "not_following") {
+      const line = storyLogLine({
+        event: "check_result",
+        language: body.language,
+        referrer: request.headers.get("referer"),
+        result: result.status,
+      });
+      if (line) console.log(line);
+    }
+    return respond(result);
   } catch (error) {
     console.error(
       JSON.stringify({

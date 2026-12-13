@@ -1,17 +1,12 @@
 import type { Metadata } from "next";
-import { Fraunces, Geist } from "next/font/google";
+import { Poppins } from "next/font/google";
 
 import "./globals.css";
 
-const sans = Geist({
+const sans = Poppins({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
-});
-
-const display = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-display",
-  weight: ["500", "600", "700"],
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://agent.ismaelramirez.com";
@@ -20,7 +15,7 @@ const description =
   "Follow @xIsmaelRamirez on X to unlock free access to the AI Agent Manager certification by CertiProf, created by Ismael Ramírez.";
 
 export const viewport = {
-  themeColor: "#f4f7fb",
+  themeColor: "#05092D",
 };
 
 export const metadata: Metadata = {
@@ -48,7 +43,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable}`}>
+    <html lang="en" className={sans.variable}>
       <body>{children}</body>
     </html>
   );

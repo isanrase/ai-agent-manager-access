@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { CERTIPROF_URL, FOLLOW_URL, PROFILE_URL, TARGET_USERNAME } from "@/lib/brand";
+import { text, type Lang } from "@/components/copy";
+import { FOLLOW_URL, PROFILE_URL, TARGET_USERNAME } from "@/lib/brand";
 import {
   clearGate,
   readGate,
@@ -12,253 +13,132 @@ import {
   type StoredGate,
 } from "@/lib/gate-session";
 import { safeCheckoutMap } from "@/lib/safe-checkout";
-import { cleanTypedUsername, parseUsername } from "@/lib/username";
+import { moveStory, STORY_STEPS, storyStepName } from "@/lib/story-flow";
 import type { ExamLang } from "@/lib/types";
-import { text, type Lang } from "@/components/copy";
-
-type Phase =
-  | { name: "form" }
-  | { name: "verifying"; username: string; resume?: boolean }
-  | { name: "not_following"; username: string; throttled: boolean }
-  | {
-      name: "unlocked";
-      username: string;
-      checkout: Record<ExamLang, string>;
-      redirect?: boolean;
-    }
-  | { name: "error"; code: "invalid" | "not_found" | "unavailable" | "rate_limited" };
+import { cleanTypedUsername, parseUsername } from "@/lib/username";
 
 type CheckResult =
   | { status: "following"; username: string; checkout: Record<ExamLang, string> }
   | { status: "not_following"; username: string; throttled: boolean }
   | { status: "not_found" | "invalid" | "rate_limited" | "unavailable" };
 
-const EXAMS: { id: ExamLang; flag: string; label: string }[] = [
-  { id: "en", flag: "🇺🇸", label: "English" },
-  { id: "es", flag: "🇪🇸", label: "Español" },
-  { id: "pt", flag: "🇧🇷", label: "Português" },
+const LANGS: { id: Lang; key: "langEnglish" | "langSpanish" | "langPortuguese" }[] = [
+  { id: "en", key: "langEnglish" },
+  { id: "es", key: "langSpanish" },
+  { id: "pt", key: "langPortuguese" },
 ];
 
-const LANGS: Lang[] = ["en", "es", "pt"];
-const REDIRECT_MS = 5_000;
-
-function Mark() {
-  return (
-    <svg className="mark" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="10" fill="#003BC8" />
-      <path
-        d="M9 16.4 13.2 20.6 23.2 10.6"
-        fill="none"
-        stroke="#00C9A7"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
+function storage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
-function Steps({ lang, phase }: { lang: Lang; phase: Phase["name"] }) {
-  const items = [
-    text(lang, "stepFollow"),
-    text(lang, "stepUsername"),
-    text(lang, "stepClaim"),
-  ];
-  const current = phase === "not_following" ? 0 : phase === "unlocked" ? 2 : 1;
-  const done = phase === "unlocked" ? new Set([0, 1]) : new Set<number>();
-
-  return (
-    <ol className="steps">
-      {items.map((label, index) => {
-        const state = done.has(index) ? "done" : index === current ? "current" : "todo";
-        return (
-          <li key={label} data-state={state}>
-            <span>{done.has(index) ? "✓" : index + 1}</span>
-            {label}
-            {index < items.length - 1 ? <i aria-hidden="true">→</i> : null}
-          </li>
-        );
-      })}
-    </ol>
-  );
+function postEvent(event: "story_view" | "checkout_click", language: Lang | null, step: string) {
+  const body = JSON.stringify({
+    event,
+    language,
+    step,
+    referrer: document.referrer,
+  });
+  if (navigator.sendBeacon && event === "checkout_click") {
+    navigator.sendBeacon("/api/event", new Blob([body], { type: "application/json" }));
+    return;
+  }
+  void fetch("/api/event", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body,
+    keepalive: true,
+  }).catch(() => {});
 }
 
 export function Gate() {
-  const fieldId = useId();
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, setLang] = useState<Lang | null>(null);
+  const [step, setStep] = useState(0);
   const [value, setValue] = useState("");
-  const [phase, setPhase] = useState<Phase>({ name: "form" });
-  const [examLang, setExamLang] = useState<ExamLang>("en");
+  const [verified, setVerified] = useState(false);
+  const [checkout, setCheckout] = useState<Record<ExamLang, string> | null>(null);
+  const [phase, setPhase] = useState<"idle" | "checking" | "not_following" | "error">("idle");
+  const [errorCode, setErrorCode] = useState<"invalid" | "not_found" | "unavailable" | "rate_limited">(
+    "invalid",
+  );
+  const [throttled, setThrottled] = useState(false);
+  const [blocked, setBlocked] = useState<"lang" | "follow" | null>(null);
   const [previewUser, setPreviewUser] = useState<string | null>(null);
-  const requestRef = useRef(0);
   const loopRef = useRef(0);
-  const panelRef = useRef<HTMLElement>(null);
-  const [redirectLeft, setRedirectLeft] = useState(REDIRECT_MS);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const copyLang: Lang = lang ?? "en";
 
   useEffect(() => {
-    document.documentElement.lang = lang === "pt" ? "pt" : lang;
+    document.documentElement.lang = copyLang === "pt" ? "pt" : copyLang;
     document.documentElement.dataset.ready = "true";
-  }, [lang]);
+  }, [copyLang]);
 
   useEffect(() => {
-    if (phase.name !== "unlocked" || !phase.redirect) return;
-    const started = Date.now();
-    const tick = window.setInterval(() => {
-      setRedirectLeft(Math.max(0, REDIRECT_MS - (Date.now() - started)));
-    }, 200);
-    const timer = window.setTimeout(() => {
-      window.location.assign(phase.checkout[examLang]);
-    }, REDIRECT_MS);
-    return () => {
-      window.clearInterval(tick);
-      window.clearTimeout(timer);
-    };
-  }, [phase, examLang]);
-
-  useEffect(() => {
-    if (phase.name === "form" || phase.name === "error") return;
-    if (!window.matchMedia("(max-width: 640px)").matches) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-  }, [phase.name]);
+    postEvent("story_view", lang, storyStepName(step));
+  }, [step, lang]);
 
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/health", { signal: controller.signal })
       .then((response) => response.json())
       .then((body: { previewUser?: unknown }) => {
-        if (typeof body.previewUser === "string" && body.previewUser) {
-          setPreviewUser(body.previewUser);
-        }
+        if (typeof body.previewUser === "string" && body.previewUser) setPreviewUser(body.previewUser);
       })
       .catch(() => {});
     return () => controller.abort();
   }, []);
 
-  const vars = { handle: TARGET_USERNAME };
-  const parsed = parseUsername(value);
-  const showHint = parsed.ok && value.trim().length > 0;
-
-  function storage(): Storage | null {
-    try {
-      return window.localStorage;
-    } catch {
-      return null;
-    }
-  }
-
-  function remember(username: string, pendingFollow: boolean) {
-    writeGate(storage(), { username, lang, pendingFollow });
-  }
-
-  async function fetchCheck(username: string, force: boolean): Promise<CheckResult> {
+  async function fetchCheck(username: string, force: boolean, language: Lang | null): Promise<CheckResult> {
     const response = await fetch("/api/check", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, force }),
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ username, force, language }),
     });
     const body: unknown = await response.json();
     const status =
       body && typeof body === "object" && "status" in body
         ? String((body as { status: unknown }).status)
         : "";
-    const record = (body ?? {}) as {
-      username?: unknown;
-      throttled?: unknown;
-      checkout?: unknown;
-    };
+    const record = (body ?? {}) as { username?: unknown; throttled?: unknown; checkout?: unknown };
     const name = typeof record.username === "string" ? record.username : username;
     if (status === "following") {
-      const checkout = safeCheckoutMap(record.checkout);
-      if (!checkout) return { status: "unavailable" };
-      return { status: "following", username: name, checkout };
+      const links = safeCheckoutMap(record.checkout);
+      if (!links) return { status: "unavailable" };
+      return { status: "following", username: name, checkout: links };
     }
     if (status === "not_following") {
       return { status: "not_following", username: name, throttled: record.throttled === true };
     }
-    if (status === "not_found" || status === "invalid" || status === "rate_limited") {
-      return { status };
-    }
+    if (status === "not_found" || status === "invalid" || status === "rate_limited") return { status };
     return { status: "unavailable" };
   }
 
-  function applyResult(
-    result: CheckResult,
-    fallbackUser: string,
-    redirect: boolean,
-    exam: Lang = lang,
-  ) {
-    if (result.status === "following") {
-      setExamLang(exam);
-      setPhase({
-        name: "unlocked",
-        username: result.username || fallbackUser,
-        checkout: result.checkout,
-        redirect,
-      });
-      if (redirect) {
-        setRedirectLeft(REDIRECT_MS);
-        const current = readGate(storage());
-        if (current) writeGate(storage(), { ...current, pendingFollow: false });
-      }
-      return;
-    }
-    if (result.status === "not_following") {
-      setPhase({
-        name: "not_following",
-        username: result.username || fallbackUser,
-        throttled: result.throttled,
-      });
-      return;
-    }
-    if (result.status === "not_found" || result.status === "invalid" || result.status === "rate_limited") {
-      setPhase({ name: "error", code: result.status });
-      return;
-    }
-    setPhase({ name: "error", code: "unavailable" });
-  }
-
-  async function run(raw: string, force: boolean) {
-    const nextId = ++requestRef.current;
-    loopRef.current += 1;
-    const username = parseUsername(raw);
-    if (!username.ok) {
-      setPhase({ name: "error", code: "invalid" });
-      return;
-    }
+  function unlock(result: Extract<CheckResult, { status: "following" }>, sessionLang: Lang) {
+    setVerified(true);
+    setCheckout(result.checkout);
+    setLang(sessionLang);
+    setPhase("idle");
+    setStep(3);
     const current = readGate(storage());
-    remember(username.username, force ? current?.pendingFollow === true : false);
-    setPhase({ name: "verifying", username: username.username });
-    const started = Date.now();
-    try {
-      const result = await fetchCheck(username.username, force);
-      const elapsed = Date.now() - started;
-      if (elapsed < 700) {
-        await new Promise((resolve) => setTimeout(resolve, 700 - elapsed));
-      }
-      if (nextId !== requestRef.current) return;
-      applyResult(result, username.username, false);
-    } catch {
-      if (nextId !== requestRef.current) return;
-      setPhase({ name: "error", code: "unavailable" });
-    }
+    if (current) writeGate(storage(), { ...current, pendingFollow: false, lang: sessionLang });
   }
 
   async function resume(session: StoredGate, id: number) {
     setLang(session.lang);
     setValue(session.username);
-    setPhase({
-      name: "verifying",
-      username: session.username,
-      resume: session.pendingFollow,
-    });
+    setStep(2);
+    setPhase("checking");
     const outcome = await retryFollowCheck({
       delays: session.pendingFollow ? RETURN_RETRY_DELAYS_MS : [0],
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       cancelled: () => id !== loopRef.current,
       check: async () => {
         try {
-          const result = await fetchCheck(session.username, true);
+          const result = await fetchCheck(session.username, true, session.lang);
           if (result.status === "following") return { kind: "following" as const, result };
           if (result.status === "not_following" || result.status === "unavailable") {
             return { kind: "not_following" as const, result };
@@ -271,34 +151,53 @@ export function Gate() {
     });
     if (id !== loopRef.current || outcome.kind === "cancelled") return;
     if (outcome.kind === "following") {
-      applyResult(outcome.result, session.username, true, session.lang);
+      unlock(outcome.result, session.lang);
       return;
     }
-    if (outcome.kind === "stop") {
-      applyResult(outcome.result, session.username, false);
+    if (outcome.kind === "stop" && outcome.result.status !== "unavailable") {
+      setPhase("error");
+      setErrorCode(
+        outcome.result.status === "not_found" ||
+          outcome.result.status === "invalid" ||
+          outcome.result.status === "rate_limited"
+          ? outcome.result.status
+          : "unavailable",
+      );
       return;
     }
-    if (outcome.result.status === "not_following") {
-      applyResult(outcome.result, session.username, false);
+    if (outcome.kind === "not_following" && outcome.result.status === "not_following") {
+      setThrottled(outcome.result.throttled);
+      setPhase("not_following");
       return;
     }
-    setPhase({ name: "error", code: "unavailable" });
+    setPhase("error");
+    setErrorCode("unavailable");
   }
 
   useEffect(() => {
     const saved = readGate(storage());
-    if (saved) {
-      const id = ++loopRef.current;
-      void resume(saved, id);
-    }
+    if (!saved) return;
+    const id = ++loopRef.current;
+    const timer = window.setTimeout(() => {
+      setLang(saved.lang);
+      if (saved.username) void resume(saved, id);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      loopRef.current += 1;
+    };
+    // Restore a saved visit once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-    let returnTimer = 0;
+  useEffect(() => {
+    let timer = 0;
     const onReturn = () => {
       if (document.visibilityState === "hidden") return;
       const session = readGate(storage());
       if (!session?.pendingFollow) return;
-      window.clearTimeout(returnTimer);
-      returnTimer = window.setTimeout(() => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
         const id = ++loopRef.current;
         void resume(session, id);
       }, 200);
@@ -307,338 +206,278 @@ export function Gate() {
     window.addEventListener("pageshow", onReturn);
     window.addEventListener("focus", onReturn);
     return () => {
-      loopRef.current += 1;
-      window.clearTimeout(returnTimer);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onReturn);
       window.removeEventListener("pageshow", onReturn);
       window.removeEventListener("focus", onReturn);
     };
-    // Resume once on load, then whenever the page is shown again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const activeUsername =
-    phase.name === "verifying" ||
-    phase.name === "not_following" ||
-    phase.name === "unlocked"
-      ? phase.username
-      : parsed.ok
-        ? parsed.username
-        : "";
+  function choose(next: Lang) {
+    setLang(next);
+    setBlocked(null);
+    const current = readGate(storage());
+    if (current) writeGate(storage(), { ...current, lang: next });
+  }
+
+  function go(direction: -1 | 1) {
+    const next = moveStory(step, direction, {
+      verified,
+      languageChosen: lang !== null,
+    });
+    if (next === step && direction > 0) {
+      setBlocked(step === 0 ? "lang" : "follow");
+      return;
+    }
+    setBlocked(null);
+    setStep(next);
+  }
+
+  async function verify() {
+    const parsed = parseUsername(value);
+    if (!parsed.ok || !lang) {
+      setPhase("error");
+      setErrorCode("invalid");
+      return;
+    }
+    writeGate(storage(), { username: parsed.username, lang, pendingFollow: false });
+    setPhase("checking");
+    loopRef.current += 1;
+    try {
+      const result = await fetchCheck(parsed.username, false, lang);
+      if (result.status === "following") {
+        unlock(result, lang);
+        return;
+      }
+      if (result.status === "not_following") {
+        setThrottled(result.throttled);
+        setPhase("not_following");
+        return;
+      }
+      setPhase("error");
+      setErrorCode(result.status === "unavailable" ? "unavailable" : result.status);
+    } catch {
+      setPhase("error");
+      setErrorCode("unavailable");
+    }
+  }
+
+  const examLang: ExamLang = lang ?? "en";
+  const examHref = checkout?.[examLang];
 
   return (
-    <div className="page" data-result={phase.name === "form" || phase.name === "error" ? "false" : "true"}>
-      <header className="top">
-        <div className="brand">
-          <Mark />
-          <div>
-            <strong>AI Agent Manager</strong>
-            <span>
-              {text(lang, "headerKicker")}
-              <br />
-              {text(lang, "headerName")}
-            </span>
-          </div>
-        </div>
-        <div className="lang" role="group" aria-label={text(lang, "langLabel")}>
-          {LANGS.map((code) => (
-            <button
-              key={code}
-              type="button"
-              aria-pressed={lang === code}
-              onClick={() => {
-              setLang(code);
-              setExamLang(code);
-              const current = readGate(storage());
-              if (current) writeGate(storage(), { ...current, lang: code });
-            }}
-            >
-              {code.toUpperCase()}
-            </button>
+    <div className="stage">
+      <div
+        className="phone"
+        data-step={storyStepName(step)}
+        onTouchStart={(event) => {
+          const point = event.changedTouches[0];
+          if (!point) return;
+          touch.current = { x: point.clientX, y: point.clientY };
+        }}
+        onTouchEnd={(event) => {
+          const start = touch.current;
+          const point = event.changedTouches[0];
+          touch.current = null;
+          if (!start || !point) return;
+          const dx = point.clientX - start.x;
+          const dy = point.clientY - start.y;
+          if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
+          go(dx < 0 ? 1 : -1);
+        }}
+      >
+        <div className="bars" role="tablist" aria-label={text(copyLang, "storyProgress")}>
+          {STORY_STEPS.map((name, index) => (
+            <span key={name} data-state={index < step ? "done" : index === step ? "current" : "todo"} />
           ))}
         </div>
-      </header>
 
-      <div className="shell">
-        <section className="intro">
-          <p className="badge">
-            <i />
-            {text(lang, "badge")}
-          </p>
-          <h1>
-            <span>{text(lang, "titleBefore")}</span>
-            <span className="product">AI Agent Manager</span>
-            <span>
-              {text(lang, "titleAfter")} <em>{text(lang, "titleEm")}</em>
-            </span>
-          </h1>
-          <p className="lead lead-full">{text(lang, "lead", vars)}</p>
-          <p className="lead lead-short">{text(lang, "leadShort", vars)}</p>
-          {previewUser ? (
-            <p className="preview">{text(lang, "preview", { user: previewUser })}</p>
-          ) : null}
-        </section>
-
-        <section className="panel" data-phase={phase.name} aria-live="polite" ref={panelRef}>
-          <div className="card">
-            {phase.name === "form" || phase.name === "error" ? (
-              <form
-                id="gate-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void run(value, false);
-                }}
-              >
-                <label className="field" htmlFor={fieldId}>
-                  {text(lang, "usernameLabel")}
-                </label>
-                <input
-                  id={fieldId}
-                  name="username"
-                  value={value}
-                  placeholder={text(lang, "placeholder")}
-                  inputMode="text"
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  autoComplete="username"
-                  enterKeyHint="go"
-                  maxLength={300}
-                  onPaste={(event) => {
-                    const pasted = event.clipboardData.getData("text");
-                    const cleaned = cleanTypedUsername(pasted);
-                    if (cleaned === pasted) return;
-                    event.preventDefault();
-                    setValue(cleaned);
-                    if (phase.name === "error") setPhase({ name: "form" });
-                  }}
-                  onChange={(event) => {
-                    setValue(event.target.value.replace(/^@+/, ""));
-                    if (phase.name === "error") setPhase({ name: "form" });
-                  }}
-                />
-                <p className={showHint ? "hint" : "hint quiet"}>
-                  {showHint ? text(lang, "hint", { user: parsed.username }) : "\u00a0"}
-                </p>
-                {phase.name === "error" ? (
-                  <p className="message" role="alert">
-                    {text(
-                    lang,
-                    phase.code === "not_found"
-                      ? "notFound"
-                      : phase.code === "rate_limited"
-                        ? "rateLimited"
-                        : phase.code,
-                  )}
-                  </p>
-                ) : null}
-                <div className="dock">
-                  <button className="button" type="submit">
-                    {text(lang, "submit")}
-                    <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-              </form>
-            ) : null}
-
-            {phase.name === "verifying" ? (
-              <div className="stack" aria-busy="true">
-                <p className="eyebrow">
-                  <span className="spinner" aria-hidden="true" />
-                  {text(lang, "verifying")}
-                </p>
-                <div className="relate" aria-hidden="true">
-                  <span>
-                    <b>{activeUsername.slice(0, 1).toUpperCase()}</b>@{activeUsername}
-                  </span>
-                  <i />
-                  <span>
-                    <b>IR</b>@{TARGET_USERNAME}
-                  </span>
-                </div>
-                <p className="checking">
-                  {phase.resume
-                    ? text(lang, "checkingFollow")
-                    : text(lang, "checking", { user: phase.username, ...vars })}
-                </p>
-                <div className="skeleton" />
-                <div className="skeleton short" />
-                <ul className="rows">
-                  <li data-state="busy">{text(lang, "rowExists")}</li>
-                  <li>{text(lang, "rowFollow")}</li>
-                  <li>{text(lang, "rowUnlock")}</li>
-                </ul>
-              </div>
-            ) : null}
-
-            {phase.name === "not_following" ? (
-              <div className="stack">
-                <div className="warn" aria-hidden="true">
-                  !
-                </div>
-                <h2>{text(lang, "notFollowingTitle")}</h2>
-                <p className="copy">
-                  {text(lang, "notFollowingBody", vars)}
-                </p>
-                <div className="profile">
-                  <span className="avatar" aria-hidden="true">
-                    IR
-                  </span>
-                  <span>
-                    <strong>
-                      Ismael Ramírez <i className="verified">✓</i>
-                    </strong>
-                    <small>
-                      @{TARGET_USERNAME} · {text(lang, "role")}
-                    </small>
-                  </span>
-                </div>
-                <p className="note">{text(lang, "returnHint")}</p>
+        <div className="track" key={step}>
+          {step === 0 ? (
+          <section className="slide">
+            <p className="kicker">{text(copyLang, "storyLangBody")}</p>
+            <h1>{text(copyLang, "storyLangTitle")}</h1>
+            <div className="choices" role="listbox" aria-label={text(copyLang, "langLabel")}>
+              {LANGS.map((item) => (
                 <button
-                  className="button button-ghost"
+                  key={item.id}
                   type="button"
-                  onClick={() => void run(phase.username, true)}
+                  role="option"
+                  aria-selected={lang === item.id}
+                  onClick={() => choose(item.id)}
                 >
-                  {text(lang, "recheck")}
+                  {text(copyLang, item.key)}
                 </button>
-                {phase.throttled ? (
-                  <p className="note">{text(lang, "throttled")}</p>
-                ) : (
-                  <p className="note">{text(lang, "followNote")}</p>
-                )}
-                <button
-                  className="text-button"
-                  type="button"
-                  onClick={() => {
-                    clearGate(storage());
-                    setPhase({ name: "form" });
-                  }}
-                >
-                  {text(lang, "edit")}
-                </button>
-              </div>
-            ) : null}
-
-            {phase.name === "unlocked" ? (
-              <div className="stack">
-                <div className="success" aria-hidden="true">
-                  <svg viewBox="0 0 32 32">
-                    <path
-                      d="M8 16.5 13 21.5 24 10.5"
-                      fill="none"
-                      stroke="#04241c"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </div>
-                <h2>{text(lang, "unlockedTitle")}</h2>
-                <p className="copy">
-                  {text(lang, "follows", { user: phase.username, ...vars })}
-                </p>
-                <p className="field" id="exam-label">
-                  {text(lang, "choose")}
-                </p>
-                <div className="exams" role="radiogroup" aria-labelledby="exam-label">
-                  {EXAMS.map((exam) => (
-                    <button
-                      key={exam.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={examLang === exam.id}
-                      data-selected={examLang === exam.id}
-                      onClick={() => setExamLang(exam.id)}
-                    >
-                      <span aria-hidden="true">{exam.flag}</span>
-                      {exam.id.toUpperCase()}
-                      <small>{exam.label}</small>
-                    </button>
-                  ))}
-                </div>
-                <p className="applied">{text(lang, "applied")}</p>
-                <p className="note">{text(lang, "continueNote")}</p>
-              </div>
-            ) : null}
-
-            <Steps lang={lang} phase={phase.name} />
-            {phase.name === "form" || phase.name === "error" ? null : (
-            <div className="dock">
-              {phase.name === "verifying" ? (
-                <button className="button" type="button" disabled aria-busy="true">
-                  <span className="spinner light" aria-hidden="true" />
-                  {phase.resume ? text(lang, "checkingFollow") : text(lang, "verifying")}
-                </button>
-              ) : null}
-              {phase.name === "not_following" ? (
-                <a
-                  className="button"
-                  href={FOLLOW_URL}
-                  target="_blank"
-                  rel="noopener"
-                  onClick={() => remember(phase.username, true)}
-                >
-                  {text(lang, "followCta", vars)}
-                </a>
-              ) : null}
-              {phase.name === "unlocked" ? (
-                <>
-                  {phase.redirect ? (
-                    <div className="redirect" role="status">
-                      <p>
-                        {text(lang, "sending", {
-                          seconds: String(Math.max(1, Math.ceil(redirectLeft / 1000))),
-                        })}
-                      </p>
-                      <div
-                        className="redirect-track"
-                        aria-hidden="true"
-                      >
-                        <span
-                          style={{
-                            width: `${Math.min(100, ((REDIRECT_MS - redirectLeft) / REDIRECT_MS) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ) : null}
-                  <a className="button button-mint" href={phase.checkout[examLang]}>
-                    {phase.redirect ? text(lang, "goNow") : text(lang, "claim")}
-                    <span aria-hidden="true">→</span>
-                  </a>
-                </>
-              ) : null}
+              ))}
             </div>
+          </section>
+          ) : null}
+          {step === 1 ? (
+          <section className="slide">
+            <p className="kicker">{text(copyLang, "storyAboutKicker")}</p>
+            <h1>{text(copyLang, "storyAboutTitle")}</h1>
+            <div className="lines">
+              <p>{text(copyLang, "storyAbout1")}</p>
+              <p>{text(copyLang, "storyAbout2")}</p>
+              <p>{text(copyLang, "storyAbout3")}</p>
+              <p>{text(copyLang, "storyAbout4")}</p>
+            </div>
+          </section>
+          ) : null}
+          {step === 2 ? (
+          <section className="slide">
+            <p className="kicker">{text(copyLang, "storyInviteKicker")}</p>
+            <h1>{text(copyLang, "storyInviteTitle")}</h1>
+            <p className="body">{text(copyLang, "storyInviteBody")}</p>
+            <a
+              className="button"
+              href={FOLLOW_URL}
+              target="_blank"
+              rel="noopener"
+              onClick={() => {
+                const parsed = parseUsername(value);
+                if (!parsed.ok || !lang) return;
+                writeGate(storage(), { username: parsed.username, lang, pendingFollow: true });
+              }}
+            >
+              {text(copyLang, "followCta", { handle: TARGET_USERNAME })}
+            </a>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void verify();
+              }}
+            >
+              <label className="field" htmlFor="x-username">
+                {text(copyLang, "usernameLabel")}
+              </label>
+              <input
+                id="x-username"
+                name="username"
+                value={value}
+                placeholder={text(copyLang, "placeholder")}
+                inputMode="text"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+                autoComplete="username"
+                enterKeyHint="go"
+                maxLength={300}
+                onPaste={(event) => {
+                  const pasted = event.clipboardData.getData("text");
+                  const cleaned = cleanTypedUsername(pasted);
+                  if (cleaned === pasted) return;
+                  event.preventDefault();
+                  setValue(cleaned);
+                }}
+                onChange={(event) => setValue(event.target.value.replace(/^@+/, ""))}
+              />
+              <button className="button button-ghost" type="submit">
+                {phase === "checking" ? text(copyLang, "checkingFollow") : text(copyLang, "submit")}
+              </button>
+            </form>
+            {phase === "checking" ? (
+              <p className="status" role="status">
+                <span className="spinner" aria-hidden="true" />
+                {text(copyLang, "checkingFollow")}
+              </p>
+            ) : null}
+            {phase === "not_following" ? (
+              <p className="status" role="status">
+                {text(copyLang, "notFollowingTitle")}
+              </p>
+            ) : null}
+            {phase === "error" ? (
+              <p className="status alert" role="alert">
+                {text(
+                  copyLang,
+                  errorCode === "not_found"
+                    ? "notFound"
+                    : errorCode === "rate_limited"
+                      ? "rateLimited"
+                      : errorCode,
+                )}
+              </p>
+            ) : null}
+            <p className="fine">{text(copyLang, "returnHint")}</p>
+            <button
+              className="text-button"
+              type="button"
+              onClick={() => {
+                const parsed = parseUsername(value);
+                if (parsed.ok && lang) {
+                  writeGate(storage(), { username: parsed.username, lang, pendingFollow: true });
+                  const id = ++loopRef.current;
+                  void resume({ username: parsed.username, lang, pendingFollow: true }, id);
+                }
+              }}
+            >
+              {text(copyLang, "recheck")}
+            </button>
+            {throttled ? <p className="fine">{text(copyLang, "throttled")}</p> : null}
+            {previewUser ? <p className="fine">{text(copyLang, "preview", { user: previewUser })}</p> : null}
+            <button
+              className="text-button"
+              type="button"
+              onClick={() => {
+                clearGate(storage());
+                setValue("");
+                setPhase("idle");
+              }}
+            >
+              {text(copyLang, "edit")}
+            </button>
+          </section>
+          ) : null}
+          {step === 3 ? (
+          <section className="slide">
+            <p className="kicker">{text(copyLang, "storyExamKicker")}</p>
+            <h1>{text(copyLang, "storyExamTitle")}</h1>
+            <p className="body">{text(copyLang, "storyExamBody")}</p>
+            {examHref ? (
+              <a
+                className="button button-cta"
+                href={examHref}
+                onClick={() => postEvent("checkout_click", lang, "exam")}
+              >
+                {text(copyLang, "storyExamCta")}
+              </a>
+            ) : (
+              <p className="status">{text(copyLang, "unavailable")}</p>
             )}
-          </div>
-        </section>
-      </div>
+            <p className="credit">
+              {text(copyLang, "creditBefore")}{" "}
+              <a href={PROFILE_URL} target="_blank" rel="noopener">
+                @{TARGET_USERNAME}
+              </a>{" "}
+              {text(copyLang, "creditAfter")}
+            </p>
+          </section>
+          ) : null}
+        </div>
 
-      <footer className="foot">
-        <p>{text(lang, "terms")}</p>
-        <p>{text(lang, "privacy")}</p>
-        <p>
-          {text(lang, "footer")}
-          <a href={CERTIPROF_URL} target="_blank" rel="noopener">
-            CertiProf
-          </a>
-        </p>
-        <p className="credit-line">
-          {text(lang, "creditBefore")}{" "}
-          <a href={PROFILE_URL} target="_blank" rel="noopener">
-            @{TARGET_USERNAME}
-          </a>{" "}
-          {text(lang, "creditAfter")}
-          <span aria-hidden="true"> · </span>
-          <a
-            href="https://github.com/isanrase/ai-agent-manager-access"
-            target="_blank"
-            rel="noopener"
-          >
-            {text(lang, "viewCode")}
-          </a>
-        </p>
-      </footer>
+        <div className="hits" aria-hidden="true">
+          <button type="button" className="hit" tabIndex={-1} onClick={() => go(-1)} />
+          <button type="button" className="hit" tabIndex={-1} onClick={() => go(1)} />
+        </div>
+
+        <div className="nav">
+          <button type="button" className="text-button" onClick={() => go(-1)} disabled={step === 0}>
+            {text(copyLang, "storyBack")}
+          </button>
+          {step < 3 ? (
+            <button type="button" className="button button-next" onClick={() => go(1)}>
+              {text(copyLang, "storyNext")}
+            </button>
+          ) : null}
+        </div>
+        {blocked ? (
+          <p className="blocked" role="status">
+            {text(copyLang, blocked === "lang" ? "storyNeedLang" : "storyNeedFollow")}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
