@@ -68,6 +68,7 @@ export function Gate() {
   const [throttled, setThrottled] = useState(false);
   const [blocked, setBlocked] = useState<"lang" | "follow" | null>(null);
   const [previewUser, setPreviewUser] = useState<string | null>(null);
+  const [savedName, setSavedName] = useState(false);
   const loopRef = useRef(0);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const copyLang: Lang = lang ?? "en";
@@ -85,7 +86,8 @@ export function Gate() {
     const controller = new AbortController();
     fetch("/api/health", { signal: controller.signal })
       .then((response) => response.json())
-      .then((body: { previewUser?: unknown }) => {
+      .then((body: { mode?: unknown; previewUser?: unknown }) => {
+        if (body.mode !== "mock") return;
         if (typeof body.previewUser === "string" && body.previewUser) setPreviewUser(body.previewUser);
       })
       .catch(() => {});
@@ -130,6 +132,7 @@ export function Gate() {
   async function resume(session: StoredGate, id: number) {
     setLang(session.lang);
     setValue(session.username);
+    setSavedName(true);
     setStep(2);
     setPhase("checking");
     const outcome = await retryFollowCheck({
@@ -242,6 +245,7 @@ export function Gate() {
       return;
     }
     writeGate(storage(), { username: parsed.username, lang, pendingFollow: false });
+    setSavedName(true);
     setPhase("checking");
     loopRef.current += 1;
     try {
@@ -295,7 +299,7 @@ export function Gate() {
 
         <div className="track" key={step}>
           {step === 0 ? (
-          <section className="slide">
+          <section className="slide slide-lang">
             <p className="kicker">{text(copyLang, "storyLangBody")}</p>
             <h1>{text(copyLang, "storyLangTitle")}</h1>
             <div className="choices" role="listbox" aria-label={text(copyLang, "langLabel")}>
@@ -314,15 +318,51 @@ export function Gate() {
           </section>
           ) : null}
           {step === 1 ? (
-          <section className="slide">
+          <section className="slide slide-about">
+            <div className="net" aria-hidden="true">
+              <svg viewBox="0 0 320 210">
+                <defs>
+                  <linearGradient id="net-line" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#003BC8" />
+                    <stop offset="0.55" stopColor="#6D30EE" />
+                    <stop offset="1" stopColor="#14C4ED" />
+                  </linearGradient>
+                </defs>
+                <g className="net-links" fill="none" stroke="url(#net-line)" strokeWidth="1.6">
+                  <path d="M160 28 L64 78" />
+                  <path d="M160 28 L256 78" />
+                  <path d="M64 78 L160 128" />
+                  <path d="M256 78 L160 128" />
+                  <path d="M160 128 L96 182" />
+                  <path d="M160 128 L224 182" />
+                  <path d="M64 78 L256 78" />
+                </g>
+                <g className="net-nodes">
+                  <circle cx="160" cy="28" r="10" />
+                  <circle cx="64" cy="78" r="7" />
+                  <circle cx="256" cy="78" r="7" />
+                  <circle cx="160" cy="128" r="12" />
+                  <circle cx="96" cy="182" r="6" />
+                  <circle cx="224" cy="182" r="6" />
+                </g>
+              </svg>
+            </div>
             <p className="kicker">{text(copyLang, "storyAboutKicker")}</p>
             <h1>{text(copyLang, "storyAboutTitle")}</h1>
-            <div className="lines">
-              <p>{text(copyLang, "storyAbout1")}</p>
-              <p>{text(copyLang, "storyAbout2")}</p>
-              <p>{text(copyLang, "storyAbout3")}</p>
-              <p>{text(copyLang, "storyAbout4")}</p>
-            </div>
+            <ul className="chips">
+              <li>
+                <strong>{text(copyLang, "chipWhat")}</strong>
+                <span>{text(copyLang, "storyAbout1")}</span>
+              </li>
+              <li>
+                <strong>{text(copyLang, "chipWhy")}</strong>
+                <span>{text(copyLang, "storyAbout2")}</span>
+              </li>
+              <li>
+                <strong>{text(copyLang, "chipImpact")}</strong>
+                <span>{text(copyLang, "storyAbout4")}</span>
+              </li>
+            </ul>
           </section>
           ) : null}
           {step === 2 ? (
@@ -339,6 +379,7 @@ export function Gate() {
                 const parsed = parseUsername(value);
                 if (!parsed.ok || !lang) return;
                 writeGate(storage(), { username: parsed.username, lang, pendingFollow: true });
+                setSavedName(true);
               }}
             >
               {text(copyLang, "followCta", { handle: TARGET_USERNAME })}
@@ -400,38 +441,44 @@ export function Gate() {
                 )}
               </p>
             ) : null}
-            <p className="fine">{text(copyLang, "returnHint")}</p>
-            <button
-              className="text-button"
-              type="button"
-              onClick={() => {
-                const parsed = parseUsername(value);
-                if (parsed.ok && lang) {
-                  writeGate(storage(), { username: parsed.username, lang, pendingFollow: true });
-                  const id = ++loopRef.current;
-                  void resume({ username: parsed.username, lang, pendingFollow: true }, id);
-                }
-              }}
-            >
-              {text(copyLang, "recheck")}
-            </button>
+            {phase === "not_following" || phase === "error" || savedName ? (
+              <>
+                <p className="fine">{text(copyLang, "returnHint")}</p>
+                <button
+                  className="text-button"
+                  type="button"
+                  onClick={() => {
+                    const parsed = parseUsername(value);
+                    if (parsed.ok && lang) {
+                      writeGate(storage(), { username: parsed.username, lang, pendingFollow: true });
+                      setSavedName(true);
+                      const id = ++loopRef.current;
+                      void resume({ username: parsed.username, lang, pendingFollow: true }, id);
+                    }
+                  }}
+                >
+                  {text(copyLang, "recheck")}
+                </button>
+                <button
+                  className="text-button"
+                  type="button"
+                  onClick={() => {
+                    clearGate(storage());
+                    setValue("");
+                    setSavedName(false);
+                    setPhase("idle");
+                  }}
+                >
+                  {text(copyLang, "edit")}
+                </button>
+              </>
+            ) : null}
             {throttled ? <p className="fine">{text(copyLang, "throttled")}</p> : null}
             {previewUser ? <p className="fine">{text(copyLang, "preview", { user: previewUser })}</p> : null}
-            <button
-              className="text-button"
-              type="button"
-              onClick={() => {
-                clearGate(storage());
-                setValue("");
-                setPhase("idle");
-              }}
-            >
-              {text(copyLang, "edit")}
-            </button>
           </section>
           ) : null}
           {step === 3 ? (
-          <section className="slide">
+          <section className="slide slide-exam">
             <p className="kicker">{text(copyLang, "storyExamKicker")}</p>
             <h1>{text(copyLang, "storyExamTitle")}</h1>
             <p className="body">{text(copyLang, "storyExamBody")}</p>
@@ -466,7 +513,7 @@ export function Gate() {
           <button type="button" className="text-button" onClick={() => go(-1)} disabled={step === 0}>
             {text(copyLang, "storyBack")}
           </button>
-          {step < 3 ? (
+          {step < 2 || (step === 2 && verified) ? (
             <button type="button" className="button button-next" onClick={() => go(1)}>
               {text(copyLang, "storyNext")}
             </button>
