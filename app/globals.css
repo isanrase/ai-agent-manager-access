@@ -141,9 +141,9 @@ h1 {
 .slide-exam::before {
   background: radial-gradient(circle, rgba(1, 181, 162, 0.4), rgba(0, 59, 200, 0.16) 50%, transparent 72%);
 }
-.slide-about { justify-content: center; gap: 16px; }
-.net { margin: 0; padding: 0; }
-.net svg { width: 100%; height: auto; display: block; }
+.slide-about { justify-content: center; gap: 12px; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.net { margin: 0 auto; padding: 0; width: 220px; }
+.net svg { width: 220px; height: 132px; display: block; }
 .net-links path {
   stroke-dasharray: 8 10;
   animation: flow 8s linear infinite;
@@ -159,8 +159,8 @@ h1 {
 .chips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .chips li {
   display: grid;
-  gap: 2px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 12px 14px;
   border-radius: 14px;
   background: rgba(242, 242, 242, 0.06);
   border: 1px solid rgba(20, 196, 237, 0.35);
