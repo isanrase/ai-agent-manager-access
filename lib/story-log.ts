@@ -1,4 +1,4 @@
-const EVENTS = new Set(["story_view", "check_result", "checkout_click"]);
+const EVENTS = new Set(["story_view", "checkout_click"]);
 const STEPS = new Set(["language", "about", "invite", "exam"]);
 
 function languageOf(value: unknown): "en" | "es" | "pt" | null {
@@ -26,15 +26,11 @@ export function storyLogLine(input: {
 }): string | null {
   if (typeof input.event !== "string" || !EVENTS.has(input.event)) return null;
   const step = typeof input.step === "string" && STEPS.has(input.step) ? input.step : null;
-  const result =
-    input.result === "following" || input.result === "not_following" ? input.result : null;
-  if (input.event === "check_result" && !result) return null;
   if (input.event === "story_view" && !step) return null;
   return JSON.stringify({
     event: input.event,
     language: languageOf(input.language),
     referrer: referrerOf(input.referrer),
     step,
-    result,
   });
 }
