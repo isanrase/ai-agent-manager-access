@@ -153,14 +153,14 @@ export function Gate() {
               </a>
             </section>
           ) : null}
-        </div>
 
-        {step > 0 ? (
-          <div className="hits" aria-hidden="true">
-            <button type="button" className="hit" tabIndex={-1} onClick={() => go(-1)} />
-            <button type="button" className="hit" tabIndex={-1} onClick={() => go(1)} />
-          </div>
-        ) : null}
+          {step > 0 ? (
+            <div className="hits" aria-hidden="true">
+              <button type="button" className="hit" tabIndex={-1} onClick={() => go(-1)} />
+              <button type="button" className="hit" tabIndex={-1} onClick={() => go(1)} />
+            </div>
+          ) : null}
+        </div>
 
         {step > 0 ? (
           <div className={step === 2 ? "nav nav-single" : "nav"}>
