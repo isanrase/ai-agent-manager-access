@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import { text, type Lang } from "@/components/copy";
-import { PROFILE_URL, TARGET_USERNAME } from "@/lib/brand";
 import { moveStory, STORY_STEPS, storyStepName } from "@/lib/story-flow";
 
 const LANGS: { id: Lang; key: "langEnglish" | "langSpanish" | "langPortuguese" }[] = [
@@ -76,7 +75,7 @@ export function Gate() {
         <div className="track" key={step}>
           {step === 0 ? (
             <section className="slide slide-lang">
-              <p className="brand-mark">AI Agent Manager</p>
+              <h1>Elige tu idioma</h1>
               <div className="choices">
                 {LANGS.map((item) => (
                   <button key={item.id} type="button" onClick={() => choose(item.id)}>
@@ -152,13 +151,6 @@ export function Gate() {
               <a className="button button-cta" href={`/api/go?lang=${lang}`}>
                 {text(copyLang, "storyExamCta")}
               </a>
-              <p className="credit">
-                {text(copyLang, "creditBefore")}{" "}
-                <a href={PROFILE_URL} target="_blank" rel="noopener">
-                  @{TARGET_USERNAME}
-                </a>{" "}
-                {text(copyLang, "creditAfter")}
-              </p>
             </section>
           ) : null}
         </div>
@@ -171,10 +163,12 @@ export function Gate() {
         ) : null}
 
         {step > 0 ? (
-          <div className="nav">
-            <button type="button" className="text-button" onClick={() => go(-1)}>
-              {text(copyLang, "storyBack")}
-            </button>
+          <div className={step === 2 ? "nav nav-single" : "nav"}>
+            {step === 2 ? null : (
+              <button type="button" className="text-button" onClick={() => go(-1)}>
+                {text(copyLang, "storyBack")}
+              </button>
+            )}
             {step < 3 ? (
               <button type="button" className="button button-next" onClick={() => go(1)}>
                 {text(copyLang, "storyNext")}
