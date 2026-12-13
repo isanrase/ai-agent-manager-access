@@ -12,7 +12,7 @@ const sans = Poppins({
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://agent.ismaelramirez.com";
 
 const description =
-  "Follow @xIsmaelRamirez on X to unlock free access to the AI Agent Manager certification by CertiProf, created by Ismael Ramírez.";
+  "Study, then take the free AI Agent Manager certification by CertiProf, created by Ismael Ramírez.";
 
 export const viewport = {
   themeColor: "#05092D",

@@ -50,7 +50,7 @@ export default function OpenGraphImage() {
           </div>
         </div>
         <div style={{ display: "flex", fontSize: 28, fontFamily: "sans-serif", color: "#5c6d82" }}>
-          Follow @xIsmaelRamirez · created by Ismael Ramírez · CertiProf
+          Created by @xIsmaelRamirez · CertiProf
         </div>
       </div>
     ),
