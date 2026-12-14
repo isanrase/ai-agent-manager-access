@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Free AI Agent Manager certification by Ismael Ramírez";
+export const alt = "AI Agent Manager certification by Ismael Ramírez";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -43,7 +43,7 @@ export default function OpenGraphImage() {
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 76, lineHeight: 1, letterSpacing: -2 }}>
-          <div style={{ display: "flex" }}>Free access to the</div>
+          <div style={{ display: "flex" }}>Open the</div>
           <div style={{ display: "flex", color: "#003BC8" }}>AI Agent Manager</div>
           <div style={{ display: "flex" }}>
             certification

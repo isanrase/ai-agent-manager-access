@@ -20,6 +20,10 @@ describe("story languages", () => {
     expect(copy.pt.storyExamCta).toBe("Ir para o exame");
     expect(copy.pt.storyNext).toBe("Próximo");
     expect(copy.pt.storyBack).toBe("Voltar");
-    expect(copy.pt.storyLangTitle).toBe("Escolha seu idioma");
+    expect(copy.en.storyLangTitle).toBe("Select language");
+    expect(copy.es.storyLangTitle).toBe("Selecciona idioma");
+    expect(copy.pt.storyLangTitle).toBe("Selecione o idioma");
+    const visible = JSON.stringify(copy);
+    expect(visible).not.toMatch(/free|gratis|grátis/i);
   });
 });

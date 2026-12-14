@@ -75,7 +75,7 @@ export function Gate() {
         <div className="track" key={step}>
           {step === 0 ? (
             <section className="slide slide-lang">
-              <h1>{lang ? text(lang, "storyLangTitle") : "Elige tu idioma"}</h1>
+              <h1>{text(lang ?? "es", "storyLangTitle")}</h1>
               <div className="choices">
                 {LANGS.map((item) => (
                   <button key={item.id} type="button" onClick={() => choose(item.id)}>
