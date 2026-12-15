@@ -4,5 +4,5 @@ export const FOLLOW_URL =
   "https://x.com/intent/follow?screen_name=xIsmaelRamirez";
 export const PROFILE_URL = "https://x.com/xIsmaelRamirez";
 export const CERTIPROF_URL = "https://x.com/CertiProf";
-export const PRODUCT_NAME = "AI Agent Manager";
+export const PRODUCT_NAME = "AI Governance Professional";
 export const CREATOR_NAME = "Ismael Ramírez";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { Archivo, Poppins } from "next/font/google";
 
 import "./globals.css";
 
@@ -9,11 +9,17 @@ const sans = Poppins({
   variable: "--font-sans",
 });
 
+const body = Archivo({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-body",
+});
+
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://agent.ismaelramirez.com";
 
-const title = "AI Agent Manager certification";
+const title = "AI Governance Professional certification (AIGPC™) | CertiProf";
 const description =
-  "Study, then take the AI Agent Manager certification by CertiProf, created by Ismael Ramírez.";
+  "Study, then take the CertiProf AI Governance Professional certification (AIGPC™): AI ethics, risk and accountability. CertiProf is an ANSI Member and an IT Certification Council Member.";
 
 export const viewport = {
   themeColor: "#05092D",
@@ -26,14 +32,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title,
   description,
-  applicationName: "AI Agent Manager",
-  authors: [{ name: "Ismael Ramírez", url: "https://x.com/xIsmaelRamirez" }],
+  applicationName: "AI Governance Professional",
+  authors: [{ name: "CertiProf", url: "https://certiprof.com" }],
   alternates: { canonical: "/" },
   openGraph: {
     title,
     description,
     url: "/",
-    siteName: "Ismael Ramírez",
+    siteName: "CertiProf",
     locale: "en_US",
     type: "website",
   },
@@ -41,13 +47,13 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    creator: "@xIsmaelRamirez",
+    site: "@CertiProf",
   },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-US" className={sans.variable}>
+    <html lang="en-US" className={[sans.variable, body.variable].join(" ")}>
       <body>{children}</body>
     </html>
   );

@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { BrandHeader, FeatureBadge, Kinetic } from "@/components/brand";
 import { documentLang, text, type Lang } from "@/components/copy";
+import { LANG_STORAGE_KEY } from "@/components/error-copy";
+import { Shield, ShieldBackdrop } from "@/components/shield";
 import { moveStory, STORY_STEPS, storyStepName } from "@/lib/story-flow";
 
 const LANGS: { id: Lang; key: "langEnglish" | "langSpanish" | "langPortuguese" }[] = [
@@ -10,6 +13,9 @@ const LANGS: { id: Lang; key: "langEnglish" | "langSpanish" | "langPortuguese" }
   { id: "es", key: "langSpanish" },
   { id: "pt", key: "langPortuguese" },
 ];
+
+/** American English is highlighted first on the language screen. */
+const DEFAULT_LANG: Lang = "en";
 
 function postView(language: Lang | null, step: string) {
   void fetch("/api/event", {
@@ -36,6 +42,9 @@ export function Gate() {
   }, [step, lang]);
 
   function choose(next: Lang) {
+    try {
+      window.sessionStorage.setItem(LANG_STORAGE_KEY, next);
+    } catch {}
     setLang(next);
     setStep(1);
   }
@@ -47,7 +56,7 @@ export function Gate() {
   return (
     <div className="stage">
       <div
-        className="phone"
+        className="phone sh"
         data-step={storyStepName(step)}
         onTouchStart={(event) => {
           const point = event.changedTouches[0];
@@ -66,59 +75,44 @@ export function Gate() {
           go(dx < 0 ? 1 : -1);
         }}
       >
+        <ShieldBackdrop />
+
         <div className="bars" role="tablist" aria-label={text(copyLang, "storyProgress")}>
           {STORY_STEPS.map((name, index) => (
             <span key={name} data-state={index < step ? "done" : index === step ? "current" : "todo"} />
           ))}
         </div>
 
-        <div className="track" key={step}>
+        <BrandHeader />
+
+        <div className="track sh-track" key={step}>
           {step === 0 ? (
-            <section className="slide slide-lang">
-              <h1>{text(lang ?? "es", "storyLangTitle")}</h1>
-              <div className="choices">
+            <section className="slide sh-slide sh-lang" aria-labelledby="lang-title">
+              <p className="kicker sh-kicker">{text("en", "storyLangKicker")}</p>
+              <Kinetic id="lang-title" className="sh-title sh-title-xl" value={text("en", "storyLangTitle")} />
+              <div className="choices sh-choices" role="group" aria-labelledby="lang-title">
                 {LANGS.map((item) => (
-                  <button key={item.id} type="button" onClick={() => choose(item.id)}>
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={item.id === DEFAULT_LANG}
+                    data-default={item.id === DEFAULT_LANG ? "true" : undefined}
+                    onClick={() => choose(item.id)}
+                  >
                     {text("en", item.key)}
                   </button>
                 ))}
               </div>
+              <Shield mark="ai" className="sh-shield-sm" />
             </section>
           ) : null}
 
           {step === 1 ? (
-            <section className="slide slide-about">
-              <div className="net" aria-hidden="true">
-                <svg viewBox="0 0 320 210">
-                  <defs>
-                    <linearGradient id="net-line" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0" stopColor="#003BC8" />
-                      <stop offset="0.55" stopColor="#6D30EE" />
-                      <stop offset="1" stopColor="#14C4ED" />
-                    </linearGradient>
-                  </defs>
-                  <g className="net-links" fill="none" stroke="url(#net-line)" strokeWidth="1.6">
-                    <path d="M160 28 L64 78" />
-                    <path d="M160 28 L256 78" />
-                    <path d="M64 78 L160 128" />
-                    <path d="M256 78 L160 128" />
-                    <path d="M160 128 L96 182" />
-                    <path d="M160 128 L224 182" />
-                    <path d="M64 78 L256 78" />
-                  </g>
-                  <g className="net-nodes">
-                    <circle cx="160" cy="28" r="10" />
-                    <circle cx="64" cy="78" r="7" />
-                    <circle cx="256" cy="78" r="7" />
-                    <circle cx="160" cy="128" r="12" />
-                    <circle cx="96" cy="182" r="6" />
-                    <circle cx="224" cy="182" r="6" />
-                  </g>
-                </svg>
-              </div>
-              <p className="kicker">{text(copyLang, "storyAboutKicker")}</p>
-              <h1>{text(copyLang, "storyAboutTitle")}</h1>
-              <ul className="chips">
+            <section className="slide sh-slide sh-about">
+              <Shield mark="check" className="sh-shield-md" />
+              <p className="kicker sh-kicker">{text(copyLang, "storyAboutKicker")}</p>
+              <Kinetic className="sh-title" value={text(copyLang, "storyAboutTitle")} />
+              <ul className="sh-chips">
                 <li>
                   <strong>{text(copyLang, "chipWhat")}</strong>
                   <span>{text(copyLang, "storyAbout1")}</span>
@@ -132,23 +126,26 @@ export function Gate() {
                   <span>{text(copyLang, "storyAbout4")}</span>
                 </li>
               </ul>
+              <FeatureBadge kind="ansi" lang={copyLang} />
             </section>
           ) : null}
 
           {step === 2 ? (
-            <section className="slide slide-invite">
-              <p className="kicker">{text(copyLang, "storyInviteKicker")}</p>
-              <h1>{text(copyLang, "storyInviteTitle")}</h1>
-              <p className="body">{text(copyLang, "storyInviteBody")}</p>
+            <section className="slide sh-slide sh-invite">
+              <p className="kicker sh-kicker">{text(copyLang, "storyInviteKicker")}</p>
+              <Kinetic className="sh-title sh-title-xl" value={text(copyLang, "storyInviteTitle")} />
+              <p className="body sh-body">{text(copyLang, "storyInviteBody")}</p>
+              <FeatureBadge kind="itcc" lang={copyLang} />
             </section>
           ) : null}
 
           {step === 3 && lang ? (
-            <section className="slide slide-exam">
-              <p className="kicker">{text(copyLang, "storyExamKicker")}</p>
-              <h1>{text(copyLang, "storyExamTitle")}</h1>
-              <p className="body">{text(copyLang, "storyExamBody")}</p>
-              <a className="button button-cta" href={`/api/go?lang=${lang}`}>
+            <section className="slide sh-slide sh-exam">
+              <Shield mark="check" className="sh-shield-lg" />
+              <p className="kicker sh-kicker">{text(copyLang, "storyExamKicker")}</p>
+              <Kinetic className="sh-title sh-title-xl" value={text(copyLang, "storyExamTitle")} />
+              <p className="body sh-body">{text(copyLang, "storyExamBody")}</p>
+              <a className="button button-cta sh-cta" href={"/api/go?lang=" + lang}>
                 {text(copyLang, "storyExamCta")}
               </a>
             </section>
@@ -163,7 +160,7 @@ export function Gate() {
         </div>
 
         {step > 0 ? (
-          <div className={step === 2 ? "nav nav-single" : "nav"}>
+          <div className={step === 2 ? "nav sh-nav nav-single" : "nav sh-nav"}>
             {step === 2 ? null : (
               <button type="button" className="text-button" onClick={() => go(-1)}>
                 {text(copyLang, "storyBack")}

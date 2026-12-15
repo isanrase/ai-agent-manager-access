@@ -1,5 +1,9 @@
 export type Lang = "en" | "es" | "pt";
 
+/**
+ * Story copy. In titles, a word that starts with "*" is the featured (large, solid cyan) word.
+ * Rule: no content word repeats within one screen.
+ */
 const en = {
   creditBefore: "Created by",
   creditAfter: "using an AI agent: Mark, IT Manager (Grok Bot) + Cursor",
@@ -7,25 +11,31 @@ const en = {
   langEnglish: "English",
   langSpanish: "Español",
   langPortuguese: "Português",
+  storyLangKicker: "AI Governance Professional",
+  storyLangTitle: "Select your *language",
   storyAboutKicker: "The certification",
-  storyAboutTitle: "AI Agent Manager",
-  storyAbout1: "For professionals who manage AI agents at work.",
-  storyAbout2: "Agents are changing how work gets done.",
-  storyAbout4: "This is the skill that matters now.",
+  storyAboutTitle: "AI *Governance Professional",
   chipWhat: "What it is",
-  chipWhy: "Why it matters",
-  chipImpact: "Impact now",
-  storyInviteKicker: "You're invited",
-  storyInviteTitle: "Study. Then take the exam.",
-  storyLangTitle: "Select language",
-  storyInviteBody: "Self-study, then take the AI Agent Manager exam.",
-  storyExamKicker: "Your exam",
-  storyExamTitle: "Your exam is open",
-  storyExamBody: "Tap and start today.",
-  storyExamCta: "Go to the exam",
+  storyAbout1: "Credential issued by CertiProf International with an executive focus.",
+  chipWhy: "What it covers",
+  storyAbout2: "Ethics, risk, accountability and strategic alignment.",
+  chipImpact: "Who it's for",
+  storyAbout4: "Leaders in management and compliance.",
+  storyInviteKicker: "Your invitation",
+  storyInviteTitle: "Earn your *credential",
+  storyInviteBody: "Prepare with the official guide. AIGPC™ exam, delivered online.",
+  storyExamKicker: "AIGPC™",
+  storyExamTitle: "Your access is *ready",
+  storyExamBody: "Online delivery, with a verifiable digital badge.",
+  storyExamCta: "Start the exam",
   storyNext: "Next",
   storyBack: "Back",
   storyProgress: "Story progress",
+  trustLabel: "ANSI Member · IT Certification Council Member",
+  trustAnsiAlt: "ANSI Member",
+  trustItccAlt: "IT Certification Council (ITCC) Member",
+  badgeAnsi: "CertiProf · ANSI Member",
+  badgeItcc: "CertiProf · IT Certification Council Member",
 };
 
 export const copy = {
@@ -35,48 +45,56 @@ export const copy = {
     creditBefore: "Creado por",
     creditAfter: "con un agente de IA: Mark, IT Manager (Grok Bot) + Cursor",
     viewCode: "Ver código",
+    storyLangTitle: "Seleccione su *idioma",
     storyAboutKicker: "La certificación",
-    storyAbout1: "Para profesionales que gestionan agentes de IA en el trabajo.",
-    storyAbout2: "Los agentes están cambiando cómo se trabaja.",
-    storyAbout4: "Es la habilidad que importa ahora.",
     chipWhat: "Qué es",
-    chipWhy: "Por qué importa",
-    chipImpact: "Impacto ahora",
-    storyInviteKicker: "Estás invitado",
-    storyInviteTitle: "Estudia. Luego el examen.",
-    storyLangTitle: "Selecciona idioma",
-    storyInviteBody: "Estudia por tu cuenta y haz el examen AI Agent Manager.",
-    storyExamKicker: "Tu examen",
-    storyExamTitle: "Tu examen está abierto",
-    storyExamBody: "Toca y empieza hoy.",
-    storyExamCta: "Ir al examen",
+    storyAbout1: "Credencial emitida por CertiProf International con enfoque ejecutivo.",
+    chipWhy: "Qué abarca",
+    storyAbout2: "Ética, riesgo, rendición de cuentas y alineación estratégica.",
+    chipImpact: "Para quién es",
+    storyAbout4: "Líderes en gestión y cumplimiento normativo.",
+    storyInviteKicker: "Su invitación",
+    storyInviteTitle: "Obtenga su *credencial",
+    storyInviteBody: "Prepárese con la guía oficial. Examen AIGPC™ en línea.",
+    storyExamTitle: "Su acceso está *listo",
+    storyExamBody: "Modalidad virtual, con insignia digital verificable.",
+    storyExamCta: "Comenzar el examen",
     storyNext: "Siguiente",
     storyBack: "Atrás",
     storyProgress: "Progreso de la historia",
+    trustLabel: "Miembro de ANSI · Miembro del IT Certification Council",
+    trustAnsiAlt: "Miembro de ANSI",
+    trustItccAlt: "Miembro del IT Certification Council (ITCC)",
+    badgeAnsi: "CertiProf · Miembro de ANSI",
+    badgeItcc: "CertiProf · Miembro del IT Certification Council",
   },
   pt: {
     ...en,
     creditBefore: "Criado por",
     creditAfter: "com um agente de IA: Mark, IT Manager (Grok Bot) + Cursor",
     viewCode: "Ver código",
+    storyLangTitle: "Selecione seu *idioma",
     storyAboutKicker: "A certificação",
-    storyAbout1: "Para profissionais que gerenciam agentes de IA no trabalho.",
-    storyAbout2: "Os agentes estão mudando a forma como o trabalho é feito.",
-    storyAbout4: "É a habilidade que importa agora.",
     chipWhat: "O que é",
-    chipWhy: "Por que importa",
-    chipImpact: "Impacto agora",
-    storyInviteKicker: "Você está convidado",
-    storyInviteTitle: "Estude. Depois, o exame.",
-    storyLangTitle: "Selecione o idioma",
-    storyInviteBody: "Estude por conta própria e faça o exame AI Agent Manager.",
-    storyExamKicker: "Seu exame",
-    storyExamTitle: "Seu exame está aberto",
-    storyExamBody: "Toque e comece hoje.",
-    storyExamCta: "Ir para o exame",
+    storyAbout1: "Credencial emitida pela CertiProf International com foco executivo.",
+    chipWhy: "O que abrange",
+    storyAbout2: "Ética, risco, responsabilização e alinhamento estratégico.",
+    chipImpact: "Para quem é",
+    storyAbout4: "Líderes em gestão e compliance.",
+    storyInviteKicker: "Seu convite",
+    storyInviteTitle: "Conquiste sua *credencial",
+    storyInviteBody: "Prepare-se com o guia oficial. Exame AIGPC™ online.",
+    storyExamTitle: "Seu acesso está *liberado",
+    storyExamBody: "Realização a distância, com selo digital verificável.",
+    storyExamCta: "Iniciar o exame",
     storyNext: "Próximo",
     storyBack: "Voltar",
     storyProgress: "Progresso da história",
+    trustLabel: "Membro da ANSI · Membro do IT Certification Council",
+    trustAnsiAlt: "Membro da ANSI",
+    trustItccAlt: "Membro do IT Certification Council (ITCC)",
+    badgeAnsi: "CertiProf · Membro da ANSI",
+    badgeItcc: "CertiProf · Membro do IT Certification Council",
   },
 } as const;
 
@@ -93,7 +111,12 @@ export function text(lang: Lang, key: CopyKey, vars?: Record<string, string>): s
   let value: string = copy[lang][key];
   if (!vars) return value;
   for (const [name, replacement] of Object.entries(vars)) {
-    value = value.replaceAll(`{${name}}`, replacement);
+    value = value.split("{" + name + "}").join(replacement);
   }
   return value;
+}
+
+/** A title without its featured-word markers, for accessible names. */
+export function plain(value: string): string {
+  return value.replace(/\*/g, "");
 }

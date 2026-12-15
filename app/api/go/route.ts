@@ -1,5 +1,4 @@
 import { checkoutUrls } from "@/lib/checkout.server";
-import { json } from "@/lib/http";
 import { storyLogLine } from "@/lib/story-log";
 import type { ExamLang } from "@/lib/types";
 
@@ -17,6 +16,10 @@ export async function GET(request: Request) {
   });
   if (line) console.log(line);
   const url = lang ? checkoutUrls()?.[lang] : null;
-  if (!url) return json({ ok: false }, 404);
+  if (!url) {
+    const fallback = new URL("/unavailable", request.url);
+    if (lang) fallback.searchParams.set("lang", lang);
+    return Response.redirect(fallback.toString(), 302);
+  }
   return Response.redirect(url, 302);
 }

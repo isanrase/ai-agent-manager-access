@@ -1,6 +1,6 @@
-# AI Agent Manager access
+# AI Governance Professional access
 
-A small Next.js app that unlocks free access to the CertiProf **AI Agent Manager** certification after it confirms the visitor follows [**@xIsmaelRamirez**](https://x.com/xIsmaelRamirez) on X.
+A small Next.js app that opens the CertiProf **AI Governance Professional** (AIGPC™) certification checkout after it confirms the visitor follows [**@xIsmaelRamirez**](https://x.com/xIsmaelRamirez) on X.
 
 The app does not show a price. After a successful follow check, the server returns a CertiProf checkout link with free access already applied. Those links are not in the page HTML or the client bundle before the check succeeds.
 
