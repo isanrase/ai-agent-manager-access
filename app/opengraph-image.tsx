@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { ImageResponse } from "next/og";
 
-export const alt = "CertiProf AI Governance Professional certification (AIGPC™)";
+export const alt = "CertiProf AI Governance Professional Certification (AIGPC™)";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -35,9 +35,9 @@ export default async function OpenGraphImage() {
       >
         <img src={logo} width={300} height={60} alt="CertiProf" />
         <div style={{ display: "flex", flexDirection: "column", fontSize: 76, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }}>
-          <div style={{ display: "flex", color: "#14C4ED", fontSize: 30, letterSpacing: 4, marginBottom: 18 }}>AIGPC™ CERTIFICATION</div>
           <div style={{ display: "flex" }}>AI Governance</div>
-          <div style={{ display: "flex" }}>Professional</div>
+          <div style={{ display: "flex" }}>Professional Certification</div>
+          <div style={{ display: "flex", color: "#14C4ED", fontSize: 44, letterSpacing: 2, marginTop: 14 }}>(AIGPC™)</div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 22, background: "#FFFFFF", borderRadius: 16, padding: "10px 22px" }}>

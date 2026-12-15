@@ -757,3 +757,76 @@ input:focus { outline: none; border-color: var(--sky); }
 .sh-about .sh-shield-md { width: clamp(52px, 8svh, 80px); }
 .sh-about .sh-badge { padding-top: 8px; padding-bottom: 8px; margin-bottom: 4px; }
 .sh-about .sh-badge-ansi .sh-badge-logo { width: clamp(104px, 14svh, 140px); }
+
+/* ===================== Safe zones (mobile) =====================
+   Text, logos, shield and buttons stay inside the device safe area plus a
+   24px side gutter; only the decorative backdrop (grid, glow) bleeds. */
+:root {
+  --sa-t: env(safe-area-inset-top, 0px);
+  --sa-r: env(safe-area-inset-right, 0px);
+  --sa-b: env(safe-area-inset-bottom, 0px);
+  --sa-l: env(safe-area-inset-left, 0px);
+  --gutter: 24px;
+}
+html, body, .stage { height: 100vh; height: 100dvh; }
+.phone {
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l);
+}
+/* backdrop bleeds under the notch, home indicator and rounded corners */
+.sh-backdrop { inset: 0; }
+.sh .bars { padding: max(10px, 6px) var(--gutter) 6px; }
+.sh-header { padding: clamp(6px, 1.2svh, 12px) var(--gutter) 0; }
+.sh-slide { padding: 6px var(--gutter) 12px; }
+.sh-nav {
+  padding: 8px var(--gutter) max(14px, calc(10px + var(--sa-b) * 0));
+}
+.blocked { left: var(--gutter); right: var(--gutter); bottom: calc(84px + var(--sa-b)); }
+.sh.err .err-body { padding: 8px var(--gutter) 16px; }
+.sh-chips li { padding-left: 16px; padding-right: 16px; }
+.sh-badge { max-width: 100%; padding-left: 22px; padding-right: 22px; }
+.sh-body, .err-text { overflow-wrap: break-word; }
+/* never squeeze or split a block: if it does not fit, the media queries below make room */
+.sh-slide > *, .err-body > * { flex-shrink: 0; }
+.kw { white-space: nowrap; }
+.sh-pill-logo { width: clamp(104px, 30vw, 140px); }
+
+/* compact vertical rhythm for short viewports (SE, small Android, in-app webviews) */
+@media (max-height: 760px) {
+  .sh-slide { gap: clamp(6px, 1.1svh, 10px); }
+  .kin { font-size: clamp(28px, 4.6svh, 36px); }
+  .sh-title-xl { font-size: clamp(30px, 5svh, 40px); }
+  .sh-body { font-size: clamp(15px, 2.3svh, 17px); }
+  .sh-chips span { font-size: 15px; line-height: 1.25; }
+  .sh-chips li { padding-top: 7px; padding-bottom: 7px; }
+  .sh-about .sh-shield-md { display: none; }
+  .sh-shield-lg { width: clamp(72px, 13svh, 110px); }
+  .sh-shield-sm { width: clamp(52px, 9svh, 80px); margin-top: 4px; }
+  .sh-badge { padding-top: 8px; padding-bottom: 8px; gap: 6px; }
+  .sh-about .sh-badge-ansi .sh-badge-logo { width: clamp(96px, 13svh, 128px); }
+  .sh-badge-itcc .sh-badge-logo { width: clamp(84px, 14svh, 120px); }
+  .sh-invite .sh-badge { margin-top: clamp(8px, 2svh, 20px); }
+  .sh-choices { margin-top: 4px; }
+  .sh-choices button { min-height: 50px; }
+  .nav-single .button-next, .sh-cta { min-height: 52px; }
+}
+@media (max-height: 620px) {
+  .sh-lang .sh-shield-sm, .sh-exam .sh-shield-lg { display: none; }
+  .sh-chips strong { font-size: 10.5px; }
+}
+
+/* final screen: long featured nouns (certificación / certificação) stay on one line */
+.sh-exam .sh-title-xl { font-size: clamp(28px, 4.2svh, 36px); }
+.sh-exam .kw-big { font-size: 1.14em; }
+/* screen 2 is the densest: the small shield gives way first */
+@media (max-height: 900px) {
+  .sh-about .sh-shield-md { display: none; }
+  .sh-about .kin { font-size: clamp(28px, 4.4svh, 36px); }
+}
+@media (max-height: 700px) {
+  .sh-about .sh-badge { margin-top: 2px; }
+  .sh-about .sh-badge-ansi .sh-badge-logo { width: 96px; }
+  .sh-invite .sh-body { font-size: 15px; line-height: 1.35; }
+}

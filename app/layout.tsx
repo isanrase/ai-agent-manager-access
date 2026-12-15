@@ -17,9 +17,9 @@ const body = Archivo({
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://agent.ismaelramirez.com";
 
-const title = "AI Governance Professional certification (AIGPC™) | CertiProf";
+const title = "AI Governance Professional Certification (AIGPC™) | CertiProf";
 const description =
-  "Study, then take the CertiProf AI Governance Professional certification (AIGPC™): AI ethics, risk and accountability. CertiProf is an ANSI Member and an IT Certification Council Member.";
+  "Study, then take the CertiProf AI Governance Professional Certification (AIGPC™): AI ethics, risk and accountability. CertiProf is an ANSI Member and an IT Certification Council Member.";
 
 export const viewport = {
   themeColor: "#05092D",
