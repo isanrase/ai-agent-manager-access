@@ -1,4 +1,5 @@
 import { checkoutUrls } from "@/lib/checkout.server";
+import { withBase } from "@/lib/public-path";
 import { storyLogLine } from "@/lib/story-log";
 import type { ExamLang } from "@/lib/types";
 
@@ -17,9 +18,12 @@ export async function GET(request: Request) {
   if (line) console.log(line);
   const url = lang ? checkoutUrls()?.[lang] : null;
   if (!url) {
-    const fallback = new URL("/unavailable", request.url);
-    if (lang) fallback.searchParams.set("lang", lang);
-    return Response.redirect(fallback.toString(), 302);
+    const query = lang ? "?lang=" + lang : "";
+    // Relative, so a rewrite keeps the visitor on the public host and under the prefix.
+    return new Response(null, {
+      status: 302,
+      headers: { Location: withBase("/unavailable") + query },
+    });
   }
   return Response.redirect(url, 302);
 }

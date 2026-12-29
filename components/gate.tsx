@@ -6,6 +6,7 @@ import { BrandHeader, FeatureBadge, Kinetic } from "@/components/brand";
 import { documentLang, text, type Lang } from "@/components/copy";
 import { LANG_STORAGE_KEY } from "@/components/error-copy";
 import { Shield, ShieldBackdrop } from "@/components/shield";
+import { withBase } from "@/lib/public-path";
 import { moveStory, STORY_STEPS, storyStepName } from "@/lib/story-flow";
 
 const LANGS: { id: Lang; key: "langEnglish" | "langSpanish" | "langPortuguese" }[] = [
@@ -18,7 +19,7 @@ const LANGS: { id: Lang; key: "langEnglish" | "langSpanish" | "langPortuguese" }
 const DEFAULT_LANG: Lang = "en";
 
 function postView(language: Lang | null, step: string) {
-  void fetch("/api/event", {
+  void fetch(withBase("/api/event"), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ event: "story_view", language, step, referrer: document.referrer }),
@@ -145,7 +146,7 @@ export function Gate() {
               <p className="kicker sh-kicker">{text(copyLang, "storyExamKicker")}</p>
               <Kinetic className="sh-title sh-title-xl" value={text(copyLang, "storyExamTitle")} />
               <p className="body sh-body">{text(copyLang, "storyExamBody")}</p>
-              <a className="button button-cta sh-cta" href={"/api/go?lang=" + lang}>
+              <a className="button button-cta sh-cta" href={withBase("/api/go?lang=" + lang)}>
                 {text(copyLang, "storyExamCta")}
               </a>
             </section>

@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { CSSProperties, ElementType } from "react";
 
 import { plain, text, type Lang } from "@/components/copy";
+import { withBase } from "@/lib/public-path";
 
 /** CertiProf header mark: first element on every screen. */
 export function BrandHeader() {
@@ -27,7 +28,7 @@ export function FeatureBadge({ kind, lang }: { kind: "ansi" | "itcc"; lang: Lang
   return (
     <figure className={"sh-badge sh-badge-" + kind}>
       <Image
-        src={ansi ? "/brand/ansi-member-white.svg" : "/brand/itcc-member-white.svg"}
+        src={withBase(ansi ? "/brand/ansi-member-white.svg" : "/brand/itcc-member-white.svg")}
         alt={text(lang, ansi ? "trustAnsiAlt" : "trustItccAlt")}
         width={ansi ? 272 : 166}
         height={112}

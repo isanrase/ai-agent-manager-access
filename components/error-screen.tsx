@@ -14,6 +14,7 @@ import {
   type ErrorKind,
 } from "@/components/error-copy";
 import { Shield, ShieldBackdrop } from "@/components/shield";
+import { withBase } from "@/lib/public-path";
 
 type Props = {
   kind: ErrorKind;
@@ -79,9 +80,9 @@ export function ErrorScreen({ kind, onRetry, retryHref }: Props) {
             </div>
           </div>
           <div className="sh-trust">
-            <Image src="/brand/ansi-member-white.svg" alt={text(lang, "trustAnsiAlt")} width={272} height={112} unoptimized />
+            <Image src={withBase("/brand/ansi-member-white.svg")} alt={text(lang, "trustAnsiAlt")} width={272} height={112} unoptimized />
             <span className="sh-trust-sep" aria-hidden="true" />
-            <Image src="/brand/itcc-member-white.svg" alt={text(lang, "trustItccAlt")} width={166} height={112} unoptimized />
+            <Image src={withBase("/brand/itcc-member-white.svg")} alt={text(lang, "trustItccAlt")} width={166} height={112} unoptimized />
           </div>
         </section>
       </div>

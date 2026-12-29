@@ -15,7 +15,9 @@ const body = Archivo({
   variable: "--font-body",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://agent.ismaelramirez.com";
+// Canonical and Open Graph URLs stay on the public invitation, even if
+// NEXT_PUBLIC_SITE_URL still names the old host.
+const siteUrl = "https://caio.certiprof.com/ai-governance-invitation/";
 
 const title = "AI Governance Professional Certification (AIGPC™) | CertiProf";
 const description =
@@ -34,11 +36,11 @@ export const metadata: Metadata = {
   description,
   applicationName: "AI Governance Professional",
   authors: [{ name: "CertiProf", url: "https://certiprof.com" }],
-  alternates: { canonical: "/" },
+  alternates: { canonical: "https://caio.certiprof.com/ai-governance-invitation" },
   openGraph: {
     title,
     description,
-    url: "/",
+    url: "https://caio.certiprof.com/ai-governance-invitation",
     siteName: "CertiProf",
     locale: "en_US",
     type: "website",
